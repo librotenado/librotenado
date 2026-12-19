@@ -2,6 +2,13 @@
 
 Specification and library share one version. Until 1.0, any version may change what an earlier one specified.
 
+## 0.24.1 – 2026-12-19
+
+Security updates, nothing changes in the specification.
+
+- lopdf without its default features: chrono, which is unmaintained (RUSTSEC-2026-0543), is no longer a dependency.
+- serde_json 1.0.157 (RUSTSEC-2026-0649, -0650, -0659) and curve25519-dalek 5.1.0 (RUSTSEC-2026-0620).
+
 ## 0.24.0 – 2026-11-06
 
 The year change.
