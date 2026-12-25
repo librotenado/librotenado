@@ -2,7 +2,7 @@
 
 Specification and library share one version. Until 1.0, any version may change what an earlier one specified.
 
-## 0.25.0 – unreleased
+## 0.25.0 – 2026-12-26
 
 The generic parts come from kernoid.
 
