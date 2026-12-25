@@ -17,7 +17,7 @@ Every event has:
 | Member | Content |
 |---|---|
 | `type` | `event` |
-| `kind` | what happened (below); the members that come with it stand next to the others |
+| `kind` | what happened (below), 1 to 64 characters of `a-z`, `0-9` and `_`, starting with a letter; the members that come with it stand next to the others |
 | `time` | a hybrid logical clock timestamp (type `timestamp`): `wall_ms`, `counter`, `device` |
 | `seq` | the event's position in its device's chain, starting at 1 |
 | `prev` | the hash of the device's previous event; `null` for position 1, never left out |
@@ -49,7 +49,7 @@ it does not know, unchanged (part 0003), but does not interpret what it does not
 
 A set of books has an identity: a UUID (part 0001), given by its first event, `books_founded`. Whoever starts a set
 of books writes it before anything else; the identity never changes. It names the books where they leave their own
-events – in the envelope that carries an encrypted event (part 0006), in a transaction across books (below), in an
+events – in what carries the events between devices (part 0006), in a transaction across books (below), in an
 export. An implementation MUST report, and MUST NOT silently resolve:
 
 - **Not founded** – events without a `books_founded` among them (it may not have arrived yet).
@@ -61,7 +61,8 @@ export. An implementation MUST report, and MUST NOT silently resolve:
 Every device that writes events has a name unique within the set of books: 1 to 64 characters of `a-z`, `0-9` and
 `-`. Its timestamps come from a hybrid logical clock: milliseconds since 1970-01-01 UTC, a counter for events within
 the same millisecond, and the device name. Timestamps are ordered by wall time, counter and device. A device MUST
-make every new timestamp later than every timestamp it has made or seen.
+make every new timestamp later than every timestamp it has made or seen – also after one with the last counter there
+is, 4294967295: then the clock goes on in the next millisecond. A timestamp has these three members and no others.
 
 ## Merging
 

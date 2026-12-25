@@ -8,7 +8,7 @@ librotenado – the open protocol for accounting data: the specification (`spec/
 in Rust (`crates/`, MIT). [spezado](https://github.com/spezado/spezado) is its first implementation, but the protocol
 belongs to no product: anyone may implement it, including commercial vendors.
 
-Version 0.24 (draft): `spec/0001`–`0013` implemented in the library (base types, events and sets of books, canonical
+Version 0.25 (draft): `spec/0001`–`0013` implemented in the library (base types, events and sets of books, canonical
 encoding, chart of accounts, documents and bank statements, encryption, filings, parties and their configuration,
 reports, audit, fixed assets, taxes on profit and income tax, payroll), with the adapter interface of `0007`. Reference data –
 the currency table, the chart, translations, names, tax tables, report mappings – lives in `spec/data/`. State per
@@ -31,6 +31,15 @@ crates.io, the release on GitHub; see CONTRIBUTING.md.
 - **Originals stay:** a translated document never replaces the original, which remains the receipt.
 - **Sync built in:** a growing set of immutable events, hybrid logical clocks, a hash chain; conflicts on invariants
   go to a review list, never merged silently.
+
+## What the library does not write itself
+
+- Canonical JSON, hashes, clocks, chains and base64 come from [kernoid](https://github.com/kernoid/kernoid)'s kit (MIT:
+  `kernoid-base`, `kernoid-codec`). `spec/` describes them in full and never refers to kernoid: another implementation
+  does not need it. What is generic belongs there, what is accounting here.
+- Encryption, members and relays are the carrier's (part 0006); spezado uses kernoid's spaces.
+- XML is read with `roxmltree`: kernoid-markup's strict reader refuses processing instructions, which invoices carry
+  (`<?xml-stylesheet …?>`), and gives no tree.
 
 ## Licences
 

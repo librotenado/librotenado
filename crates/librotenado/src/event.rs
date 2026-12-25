@@ -1,52 +1,16 @@
 // SPDX-License-Identifier: MIT
 //! Events: the immutable facts a set of books consists of, chained per device and merged by union.
 
-use std::{
-    collections::{BTreeMap, BTreeSet, btree_map::Entry},
-    fmt,
-    str::FromStr,
-    sync::Arc,
-};
+use std::collections::{BTreeMap, BTreeSet};
 
-use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
-use sha2::{Digest, Sha256};
+use kernoid_base::log::{EventError, Log};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::{
-    Account, AccountId, Booking, BooksId, Chart, Closing, Configuration, ContentHash, Currency, Date, DeviceId,
-    Document, DocumentId, Filing, FilingId, Hlc, Invoicing, Money, Object, ObjectError, Organisation, ParseError,
-    PartyId, Person, Relation, Series, canonical, from_root, to_root,
+    Account, AccountId, Booking, BooksId, ChainProblem, Chart, Closing, Configuration, ContentHash, Currency, Date,
+    DeviceId, Document, DocumentId, EventHash, Filing, FilingId, Hlc, Invoicing, Money, Object, ObjectError,
+    Organisation, PartyId, Person, Relation, Series, from_root, to_root,
 };
-
-/// The SHA-256 hash of an event's canonical encoding – its identity. Written as `sha256:` and 64 lower-case
-/// hexadecimal digits, like every hash in the protocol.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct EventHash([u8; 32]);
-
-impl FromStr for EventHash {
-    type Err = ParseError;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        crate::parse_sha256(s).map(EventHash).ok_or_else(|| ParseError::Hash(s.to_owned()))
-    }
-}
-
-impl fmt::Display for EventHash {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "sha256:{}", hex::encode(self.0))
-    }
-}
-
-impl Serialize for EventHash {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.collect_str(self)
-    }
-}
-
-impl<'de> Deserialize<'de> for EventHash {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        String::deserialize(deserializer)?.parse().map_err(de::Error::custom)
-    }
-}
 
 /// What happened – the event's `kind` and the members that come with it, written at the level of the event.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -237,14 +201,14 @@ impl Event {
     /// 2^53 − 1.
     pub fn hash(&self) -> EventHash {
         let json = to_root(self).expect("an event has only strings and safe integers");
-        EventHash(Sha256::digest(json).into())
+        EventHash::of(&json)
     }
 }
 
 /// The state of a list of events in the agreed order: the hash of the canonical encoding of their hashes.
 pub(crate) fn state_of(hashes: &[EventHash]) -> ContentHash {
     let hashes: Vec<String> = hashes.iter().map(|hash| hash.to_string()).collect();
-    ContentHash::of(&canonical::to_canonical_vec(&hashes).expect("an array of strings"))
+    ContentHash::of(&crate::to_canonical_vec(&hashes).expect("an array of strings"))
 }
 
 /// Deserialises `prev`, which is always written – `null` for the first event of a device, never left out.
@@ -494,37 +458,6 @@ pub enum BookingProblem {
     },
 }
 
-/// Something in a set of events that does not fit a clean chain per device.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum ChainProblem {
-    /// Two different events of one device with the same position – the device's history was forked.
-    #[error("device {device} has two events at position {seq}")]
-    Fork {
-        /// The device.
-        device: DeviceId,
-        /// The position.
-        seq: u64,
-    },
-    /// Positions of a device are missing – events have not arrived (yet).
-    #[error("device {device} is missing events {from} to {to}")]
-    Gap {
-        /// The device.
-        device: DeviceId,
-        /// First missing position.
-        from: u64,
-        /// Last missing position.
-        to: u64,
-    },
-    /// An event does not point to the device's previous event.
-    #[error("event {event} of device {device} does not follow the device's previous event")]
-    BrokenLink {
-        /// The device.
-        device: DeviceId,
-        /// The event.
-        event: EventHash,
-    },
-}
-
 /// A set of events – the books as they are known on one device. Merging is set union, in any order, any number
 /// of times, with the same result.
 ///
@@ -532,14 +465,19 @@ pub enum ChainProblem {
 /// on, so members a later version adds survive this one unchanged.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct EventSet {
-    events: BTreeMap<EventHash, Stored>,
+    /// The events as such: their bytes, order and chains.
+    log: Log,
+    /// The same events, read as what they say about the books.
+    events: BTreeMap<EventHash, Event>,
 }
 
-/// An event as read, and the canonical bytes it was read from.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Stored {
-    event: Event,
-    canonical: Arc<[u8]>,
+/// An event the log refuses, as an error of the object it is.
+fn refused(error: EventError) -> ObjectError {
+    match error {
+        EventError::Canonical(error) => error.into(),
+        EventError::Object(error) => error,
+        EventError::Kind(_) | EventError::Payload(_) => ObjectError::Content(Event::TYPE, error.to_string()),
+    }
 }
 
 impl EventSet {
@@ -556,68 +494,56 @@ impl EventSet {
     /// be received).
     pub fn insert(&mut self, event: Event) -> (EventHash, bool) {
         let canonical = to_root(&event).expect("an event written here has a canonical encoding");
-        self.add(Stored { event, canonical: canonical.into() })
+        let (hash, new) = self.log.receive(&canonical).expect("an event written here is one");
+        self.events.entry(hash).or_insert(event);
+        (hash, new)
     }
 
     /// Adds an event received as JSON, in any formatting; returns its hash and whether it was new. The hash is taken
     /// over the canonical encoding of what was received, members this version does not know included.
     pub fn receive(&mut self, json: &[u8]) -> Result<(EventHash, bool), ObjectError> {
-        let canonical = canonical::canonicalize(json)?;
-        let event = from_root(&canonical)?;
-        Ok(self.add(Stored { event, canonical: canonical.into() }))
-    }
-
-    fn add(&mut self, stored: Stored) -> (EventHash, bool) {
-        let hash = EventHash(Sha256::digest(&stored.canonical).into());
-        match self.events.entry(hash) {
-            Entry::Vacant(slot) => {
-                slot.insert(stored);
-                (hash, true)
-            }
-            Entry::Occupied(_) => (hash, false),
-        }
+        let event = from_root(json)?;
+        let (hash, new) = self.log.receive(json).map_err(refused)?;
+        self.events.entry(hash).or_insert(event);
+        Ok((hash, new))
     }
 
     /// Adds all events of another set; returns how many were new.
     pub fn merge(&mut self, other: &EventSet) -> usize {
-        other.events.values().filter(|stored| self.add((*stored).clone()).1).count()
+        for (hash, event) in &other.events {
+            self.events.entry(*hash).or_insert_with(|| event.clone());
+        }
+        self.log.merge(&other.log)
     }
 
     /// The event with this hash.
     pub fn get(&self, hash: &EventHash) -> Option<&Event> {
-        self.events.get(hash).map(|stored| &stored.event)
+        self.events.get(hash)
     }
 
     /// The canonical encoding of the event with this hash – what is passed on to other devices.
     pub fn canonical(&self, hash: &EventHash) -> Option<&[u8]> {
-        self.events.get(hash).map(|stored| &*stored.canonical)
+        self.log.canonical(hash)
     }
 
     /// The number of events.
     pub fn len(&self) -> usize {
-        self.events.len()
+        self.log.len()
     }
 
     /// Whether there are no events.
     pub fn is_empty(&self) -> bool {
-        self.events.is_empty()
+        self.log.is_empty()
     }
 
     /// All events in the order every device agrees on: by timestamp, then by hash.
     pub fn ordered(&self) -> Vec<(EventHash, &Event)> {
-        let mut events: Vec<_> = self.events.iter().map(|(hash, stored)| (*hash, &stored.event)).collect();
-        events.sort_by(|(ha, a), (hb, b)| a.time.cmp(&b.time).then(ha.cmp(hb)));
-        events
+        self.log.ordered().into_iter().map(|(hash, _)| (hash, &self.events[&hash])).collect()
     }
 
     /// The next position and previous hash for a new event of `device`, if its chain is clean.
     pub fn chain_head(&self, device: &DeviceId) -> (u64, Option<EventHash>) {
-        self.events
-            .iter()
-            .map(|(hash, stored)| (hash, &stored.event))
-            .filter(|(_, event)| event.device() == device)
-            .max_by_key(|(_, event)| event.seq)
-            .map_or((1, None), |(hash, event)| (event.seq + 1, Some(*hash)))
+        self.log.chain_head(device)
     }
 
     /// The charts the books selected, in the agreed order of events, each once. More than one is for review.
@@ -930,8 +856,7 @@ impl EventSet {
     /// The state of the books: the SHA-256 hash of the canonical encoding of the array of all event hashes in the
     /// agreed order. Whatever is derived from the books – a filing, a report – records the state it was derived from.
     pub fn state(&self) -> ContentHash {
-        let hashes: Vec<EventHash> = self.ordered().iter().map(|(hash, _)| *hash).collect();
-        state_of(&hashes)
+        self.log.state()
     }
 
     /// The documents as they stand: each as first recorded, with the latest correction in the agreed order that keeps
@@ -1034,43 +959,45 @@ impl EventSet {
 
     /// Checks every device's chain: one event per position, no gaps, each event pointing to its predecessor.
     pub fn verify(&self) -> Vec<ChainProblem> {
-        // Per device, per position: the events found there (more than one is a fork).
-        type Positions<'a> = BTreeMap<u64, Vec<(EventHash, &'a Event)>>;
-        let mut chains: BTreeMap<&DeviceId, Positions> = BTreeMap::new();
-        for (hash, Stored { event, .. }) in &self.events {
-            chains.entry(event.device()).or_default().entry(event.seq).or_default().push((*hash, event));
-        }
-        let mut problems = Vec::new();
-        for (device, positions) in chains {
-            let mut expected = 1;
-            let mut previous: Option<EventHash> = None;
-            for (seq, events) in positions {
-                if seq > expected {
-                    problems.push(ChainProblem::Gap { device: device.clone(), from: expected, to: seq - 1 });
-                    previous = None;
-                }
-                if events.len() > 1 {
-                    problems.push(ChainProblem::Fork { device: device.clone(), seq });
-                    previous = None;
-                } else {
-                    let (hash, event) = events[0];
-                    let linked =
-                        if seq == 1 { event.prev.is_none() } else { previous.is_none() || event.prev == previous };
-                    if !linked {
-                        problems.push(ChainProblem::BrokenLink { device: device.clone(), event: hash });
-                    }
-                    previous = Some(hash);
-                }
-                expected = seq + 1;
-            }
-        }
-        problems
+        self.log.verify()
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A timestamp of another device with the last counter there is – sent on purpose or not – stops no clock.
+    #[test]
+    fn the_last_counter_of_another_device_stops_nothing() {
+        let mut clock = Clock::new("a".parse().unwrap());
+        let last = Hlc { wall_ms: 9_000, counter: u32::MAX, device: "b".parse().unwrap() };
+        clock.observe(&last, 1_000);
+        assert!(clock.now(1_000) > last);
+    }
+
+    /// The frame of an event is kernoid's: the same bytes, the same hash. The bytes are fixed here, so that a change
+    /// of the library below shows.
+    #[test]
+    fn an_event_keeps_its_bytes_and_its_hash() {
+        let json = br#"{"kind":"chart_selected","chart":"v0.1","seq":1,"prev":null,"type":"event","time":{"wall_ms":1000,"counter":0,"device":"laptop"}}"#;
+        let mut set = EventSet::new();
+        let (hash, _) = set.receive(json).unwrap();
+        assert_eq!(
+            set.canonical(&hash).unwrap(),
+            br#"{"chart":"v0.1","kind":"chart_selected","prev":null,"seq":1,"time":{"counter":0,"device":"laptop","wall_ms":1000},"type":"event"}"#
+        );
+        assert_eq!(hash.to_string(), "sha256:c0c342cbdefe191324bef294569e97461f5d3421177e3e0b57228526464f3978");
+    }
+
+    /// What is an event to the log, but not to the books, is in neither.
+    #[test]
+    fn a_refused_event_leaves_the_set_as_it_was() {
+        let mut set = EventSet::new();
+        let without_chart = br#"{"kind":"chart_selected","seq":1,"prev":null,"type":"event","time":{"wall_ms":1000,"counter":0,"device":"laptop"}}"#;
+        assert!(set.receive(without_chart).is_err());
+        assert!(set.is_empty() && set.verify().is_empty() && set.ordered().is_empty());
+    }
     use crate::{AccountKind, Clock, Money, Posting, booking::tests::account, party::tests::party};
 
     fn booking(base_units: i128) -> Booking {

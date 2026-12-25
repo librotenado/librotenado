@@ -2,6 +2,21 @@
 
 Specification and library share one version. Until 1.0, any version may change what an earlier one specified.
 
+## 0.25.0 – unreleased
+
+The generic parts come from kernoid.
+
+- [0006 Encryption](spec/0006-encryption.md): the carrier of its own – members, keys, envelopes, relays, invitations,
+  recovery codes – is withdrawn. The part now says what any carrier must do. Events do not change, nor do their hashes.
+- Library: `MemberKeys`, `BooksKey`, `MemberList`, `Envelope`, `RecoveryCode`, `Invitation` and what belongs to them
+  are gone. Canonical JSON, hashes, clocks and chains are those of `kernoid-base`; `EventHash` and `ContentHash` are
+  both its `Sha256Hash`. An invalid device name or hash is `kernoid_base::ParseError`.
+- Fixed: a timestamp of another device with the counter 4294967295 stopped the clock of whoever received it (a panic
+  in debug builds, in release builds timestamps before those already seen). The clock now goes on in the next
+  millisecond.
+- Stricter: an event with `seq` 0, with unknown members in `time` or with a kind outside `a-z`, `0-9` and `_` is
+  refused.
+
 ## 0.24.1 – 2026-12-19
 
 Security updates, nothing changes in the specification.

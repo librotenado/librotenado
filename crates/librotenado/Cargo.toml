@@ -19,19 +19,13 @@ include = ["src/**", "examples/**", "data/**", "LICENSE-MIT.txt", "LICENSE-CC-BY
 workspace = true
 
 [dependencies]
-base64 = "0.23.1"
-chacha20poly1305 = "0.11.0"
-ed25519-dalek = "3.0.0"
-getrandom = "0.4.3"
-hex = "0.4.3"
-hkdf = "0.13.0"
-hmac = "0.13.0"
-hpke = { version = "0.14.1", default-features = false, features = ["x25519", "chacha", "alloc", "getrandom"] }
+# The kit of kernoid (MIT): canonical JSON, hashes, clocks and chains of events; base64.
+kernoid-base = { version = "0.10.0", features = ["log"] }
+kernoid-codec = { version = "0.10.0", features = ["base64"] }
 lopdf = { version = "0.45.0", default-features = false, features = ["rayon"], optional = true }
 roxmltree = "0.21.1"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
-sha2 = "0.11.1"
 thiserror = "2.0.21"
 
 [features]
