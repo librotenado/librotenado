@@ -20,6 +20,9 @@ tracked in `docs/`, the specification has one home; a new part needs nothing mor
 documentation of the library (rustdoc) goes to `api/`. Local build: `docs/prepare.sh`, then Jekyll as GitHub Pages
 runs it (the image of `actions/jekyll-build-pages`).
 
+Releases: a tag `v*` on main runs `.github/workflows/release.yml` – checks, one approval (environment `release`),
+crates.io, the release on GitHub; see CONTRIBUTING.md.
+
 ## Principles
 
 - **A meta layer:** one harmonised model; EN 16931/Peppol, national e-invoicing systems, SAF-T, ISO 20022 (camt),

@@ -36,3 +36,17 @@ scripts/check-age.py        # after changing Cargo.lock: no crate younger than 1
 Dependencies are locked in `Cargo.lock`, each the newest version that is at least 14 days old (`scripts/check-age.py
 --fix` sets back the younger ones); a fix for a security advisory may be younger. `Cargo.toml` keeps ranges, not exact
 versions, so that projects building on the library resolve their own.
+
+## Releasing
+
+For maintainers. On main, set the version in `Cargo.toml` (and `Cargo.lock`) and write its section in `CHANGELOG.md`,
+with the day; `scripts/release-check.sh 0.25.0` says what is missing. Push main, then the tag `v0.25.0`.
+`.github/workflows/release.yml` waits for main's CI of that commit and then for one approval, publishes the library on
+crates.io and makes the release on GitHub from the changelog.
+
+It relies on settings outside the repository:
+
+- the environment `release`, with the maintainers as required reviewers;
+- the environment `crates-io`, for tags `v*` only and without reviewers;
+- the trusted publisher of `librotenado` on crates.io: this repository, the workflow `release.yml`, the environment
+  `crates-io`.
