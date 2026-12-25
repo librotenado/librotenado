@@ -83,7 +83,7 @@ Bodies are root objects (part 0003) with the media type `application/json`.
 |---|---|
 | `submission` | `filing` – the filing as prepared –, `filer` and `test`: `true` for a test submission the authority does not process, `false` otherwise |
 | `submission_status` | `filing` – its identity –, `state` – `submitted`, `accepted` or `rejected` –, `receipts` – what the authority returned, absent when nothing – and `message` – how the authority explained a rejection, absent otherwise |
-| `receipt` | `media_type`, `name` – its file name – and `content` – its bytes, written as in part 0006: base64url without padding |
+| `receipt` | `media_type`, `name` – its file name – and `content` – its bytes, written as text in base64url without padding ([RFC 4648](https://www.rfc-editor.org/rfc/rfc4648), section 5) |
 | `adapter_error` | `message` – why the adapter cannot process a request, in words |
 
 `filer` is the organisation or person filing (part 0008) with its tax identities, as an object with one member:

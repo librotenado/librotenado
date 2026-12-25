@@ -42,26 +42,6 @@ pub(crate) fn text<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<
     if text.is_empty() { Err(serde::de::Error::custom("the text is empty")) } else { Ok(text) }
 }
 
-/// Whether `s` is a UUID in its one form: lower-case hexadecimal digits in groups of 8-4-4-4-12.
-pub(crate) fn is_uuid(s: &str) -> bool {
-    s.len() == 36
-        && s.bytes().enumerate().all(|(i, b)| match i {
-            8 | 13 | 18 | 23 => b == b'-',
-            _ => b.is_ascii_digit() || (b'a'..=b'f').contains(&b),
-        })
-}
-
-/// The 32 bytes of a SHA-256 hash in its one written form: `sha256:` and 64 lower-case hexadecimal digits.
-pub(crate) fn parse_sha256(s: &str) -> Option<[u8; 32]> {
-    let hex = s.strip_prefix("sha256:")?;
-    if hex.len() != 64 || hex.bytes().any(|b| b.is_ascii_uppercase()) {
-        return None;
-    }
-    let mut bytes = [0u8; 32];
-    hex::decode_to_slice(hex, &mut bytes).ok()?;
-    Some(bytes)
-}
-
 /// Deserialises a list that, when present, is not empty – absent is the one form of "none".
 pub(crate) fn non_empty<'de, D: serde::Deserializer<'de>, T: serde::Deserialize<'de>>(
     deserializer: D,
@@ -70,14 +50,7 @@ pub(crate) fn non_empty<'de, D: serde::Deserializer<'de>, T: serde::Deserialize<
     if items.is_empty() { Err(serde::de::Error::custom("an empty list is left out, not written")) } else { Ok(items) }
 }
 
-/// Deserialises an integer that the canonical encoding can represent (at most 2^53 − 1).
-pub(crate) fn safe_u64<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<u64, D::Error> {
-    let value = <u64 as serde::Deserialize>::deserialize(deserializer)?;
-    if value > MAX_SAFE_INTEGER {
-        return Err(serde::de::Error::custom(format!("{value} is larger than 2^53 - 1")));
-    }
-    Ok(value)
-}
+pub(crate) use kernoid_base::{is_uuid, safe_u64};
 
 mod asset;
 mod balance;
@@ -86,15 +59,12 @@ mod booking;
 mod books;
 pub mod calculator;
 pub mod camt;
-mod canonical;
 mod capital;
 mod chart;
-mod clock;
 mod date;
 mod decimal;
 mod document;
 pub mod en16931;
-mod encryption;
 mod event;
 mod filing;
 pub mod gobd;
@@ -112,27 +82,31 @@ mod report;
 mod statement;
 mod tax;
 
+// What every program on kernoid shares: canonical JSON, hashes, objects with their type, clocks and chains. The
+// specification describes it in full (parts 0002 and 0003); that the library takes it from kernoid is a detail.
+pub use kernoid_base::{
+    Bytes, CanonicalError, MAX_SAFE_INTEGER, Object, ObjectError, Sha256Hash, canonicalize,
+    log::{ChainProblem, Clock, DeviceId, EventHash, Hlc},
+    to_canonical_vec, to_root,
+};
+
+/// The SHA-256 hash of a file's bytes or of a state of the books: `sha256:` and 64 lower-case hexadecimal digits. The
+/// bytes of a file are stored outside the events, in any store addressed by this hash.
+pub type ContentHash = Sha256Hash;
+
 pub use asset::{Asset, AssetFields, AssetId, AssetProblem, AssetState, Depreciation, Disposal};
 pub use balance::{BalanceError, Balances};
 pub use booking::{AccountId, Basis, Booking, BookingError, Exchange, Posting};
 pub use books::{
     BooksId, BooksProblem, Closing, ClosingProblem, Transaction, TransactionId, TransactionProblem, review_transactions,
 };
-pub use canonical::{CanonicalError, MAX_SAFE_INTEGER, canonicalize, to_canonical_vec};
 pub use capital::{CapitalAccount, CapitalAccounts, Liability, capital_account_fields};
 pub use chart::{Account, AccountKind, Chart, ChartError, ChartTranslation, TranslationError};
-pub use clock::{Clock, DeviceId, Hlc};
 pub use date::Date;
 pub use decimal::Decimal;
-pub use document::{ContentHash, Document, DocumentId, DocumentKind, Original};
-pub use encryption::{
-    BooksKey, Bytes, EncryptionError, Envelope, EnvelopeContent, Grant, Invitation, JoinRequest, KeyChange, Member,
-    MemberId, MemberKeys, MemberList, MemberRecord, MemberRole, ReceivingKey, RecordProblem, RecoveryCode, Rights,
-    SealedName, request_signature, verify, verify_request,
-};
+pub use document::{Document, DocumentId, DocumentKind, Original};
 pub use event::{
-    AccountProblem, BookingProblem, ChainProblem, DocumentProblem, Event, EventHash, EventSet, MatchBy, PartyMatch,
-    PartyProblem, Payload,
+    AccountProblem, BookingProblem, DocumentProblem, Event, EventSet, MatchBy, PartyMatch, PartyProblem, Payload,
 };
 pub use filing::{
     AdapterError, Derivation, Filer, Filing, FilingId, FilingKind, FilingProblem, FilingState, Receipt, ReportContent,
@@ -148,7 +122,7 @@ pub use invoice::{
 pub use law::{LawValue, LawValues};
 pub use money::{Currency, CurrencyDefinition, CurrencyTable, DefinitionError, FixedRate, Money, Withdrawn};
 pub use names::Names;
-pub use object::{Object, ObjectError, from_root, to_root};
+pub use object::from_root;
 pub use party::{
     BankAccount, Configuration, Contact, Country, Invoicing, Organisation, PartyId, Person, RegimeCode, Region,
     Registration, Relation, RelationKind, ReturnPeriod, Role, RoleKind, Series, Shares, TaxId, VatBasis, VatScheme,
@@ -180,9 +154,6 @@ pub enum ParseError {
     /// A month that is not a valid `YYYY-MM`.
     #[error("not a month: {0:?}")]
     Month(String),
-    /// A device name that is not 1–64 characters of `a-z`, `0-9` and `-`.
-    #[error("not a device id: {0:?}")]
-    Device(String),
     /// An account identity that is not a UUID in lower case (`8-4-4-4-12` hexadecimal digits).
     #[error("not an account id: {0:?}")]
     Account(String),
@@ -222,7 +193,4 @@ pub enum ParseError {
     /// A payslip identity that is not a UUID in lower case.
     #[error("not a payslip id: {0:?}")]
     Payslip(String),
-    /// A hash that is not `sha256:` and 64 lower-case hexadecimal digits.
-    #[error("not a hash: {0:?}")]
-    Hash(String),
 }

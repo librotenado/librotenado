@@ -6,7 +6,7 @@ use roxmltree::{Document as Xml, Node};
 
 use std::collections::BTreeMap;
 
-use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
+use kernoid_codec::base64::STANDARD as BASE64;
 
 use crate::{
     AllowanceCharge, Classification, ContentHash, Country, CreditTransfer, Currency, CurrencyTable, Date, Decimal,
