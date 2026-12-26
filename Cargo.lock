@@ -285,10 +285,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 
 [[package]]
-name = "kernoid-base"
-version = "0.10.0"
+name = "kernoid-codec"
+version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9a075f17e758d2999afb4b9b7ce6f406d4790e10056e4dbbec23c5df47b41790"
+checksum = "64fa74a6873459ec8adf72350c383127c773cd18ee170c0fe0757e0c417265f6"
+
+[[package]]
+name = "kernoid-core"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ff10fa7296890753b46f2b5bdffc1a7cc7a8e8dd2e8d329e367ae2aae3911c2f"
 dependencies = [
  "getrandom",
  "kernoid-codec",
@@ -299,12 +305,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "kernoid-codec"
-version = "0.10.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ded1d6a8828505159cba1353ee3914bbe29d27e3ee3a2b3c3e5a5d7c05307195"
-
-[[package]]
 name = "libc"
 version = "0.2.190"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -312,10 +312,10 @@ checksum = "ce5d3ddc6d3fa000eb1536d85e147bfe31aacaba692ed6a876f95cb7c855be78"
 
 [[package]]
 name = "librotenado"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
- "kernoid-base",
  "kernoid-codec",
+ "kernoid-core",
  "lopdf",
  "roxmltree",
  "serde",

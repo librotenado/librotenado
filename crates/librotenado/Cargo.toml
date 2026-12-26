@@ -20,8 +20,8 @@ workspace = true
 
 [dependencies]
 # The kit of kernoid (MIT): canonical JSON, hashes, clocks and chains of events; base64.
-kernoid-core = { version = "0.10.1", features = ["log"] }
-kernoid-codec = { version = "0.10.0", features = ["base64"] }
+kernoid-core = { version = "0.11.0", features = ["log"] }
+kernoid-codec = { version = "0.11.0", features = ["base64"] }
 lopdf = { version = "0.45.0", default-features = false, features = ["rayon"], optional = true }
 roxmltree = "0.21.1"
 serde = { version = "1.0.229", features = ["derive"] }

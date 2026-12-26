@@ -2,16 +2,16 @@
 
 Specification and library share one version. Until 1.0, any version may change what an earlier one specified.
 
-## Unreleased
+## 0.26.0 – 2026-12-26
 
-kernoid's crate `kernoid-base` is now `kernoid-core`. Nothing changes in the specification, nor in the bytes and hashes of
-events.
+On kernoid 0.11: its crate `kernoid-base` is now `kernoid-core`. Nothing changes in the specification, nor in the bytes
+and hashes of events.
 
 - Library: what it hands on from kernoid keeps its path in `librotenado` and comes from the renamed crate. To Rust these
   are other types than those of `kernoid-base`: a program that names kernoid's crates itself changes them together with
   this version.
 
-  | Path in `librotenado` | Up to 0.25.0 | From the next version |
+  | Path in `librotenado` | Up to 0.25.0 | From 0.26.0 |
   |---|---|---|
   | `Bytes`, `CanonicalError`, `MAX_SAFE_INTEGER`, `Object`, `ObjectError`, `Sha256Hash` (also as `ContentHash`), `canonicalize`, `to_canonical_vec`, `to_root` | `kernoid_base::…` | `kernoid_core::…` |
   | `ChainProblem`, `Clock`, `DeviceId`, `EventHash`, `Hlc` | `kernoid_base::log::…` | `kernoid_core::log::…` |
