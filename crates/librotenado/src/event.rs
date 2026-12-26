@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use kernoid_base::log::{EventError, Log};
+use kernoid_core::log::{EventError, Log};
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::{

@@ -50,7 +50,7 @@ pub(crate) fn non_empty<'de, D: serde::Deserializer<'de>, T: serde::Deserialize<
     if items.is_empty() { Err(serde::de::Error::custom("an empty list is left out, not written")) } else { Ok(items) }
 }
 
-pub(crate) use kernoid_base::{is_uuid, safe_u64};
+pub(crate) use kernoid_core::{is_uuid, safe_u64};
 
 mod asset;
 mod balance;
@@ -84,7 +84,7 @@ mod tax;
 
 // What every program on kernoid shares: canonical JSON, hashes, objects with their type, clocks and chains. The
 // specification describes it in full (parts 0002 and 0003); that the library takes it from kernoid is a detail.
-pub use kernoid_base::{
+pub use kernoid_core::{
     Bytes, CanonicalError, MAX_SAFE_INTEGER, Object, ObjectError, Sha256Hash, canonicalize,
     log::{ChainProblem, Clock, DeviceId, EventHash, Hlc},
     to_canonical_vec, to_root,

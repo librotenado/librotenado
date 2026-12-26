@@ -2,13 +2,13 @@
 //! Objects and their types (spec part 0003). Every object of the protocol has a type; it is written where the
 //! context does not determine it – on a root object, and in an array that mixes types – and nowhere else.
 
-use kernoid_base::{Object, ObjectError};
+use kernoid_core::{Object, ObjectError};
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::Value;
 
 /// Reads a root object of type `T` from JSON in any formatting.
 pub fn from_root<T: Object + Serialize + DeserializeOwned>(json: &[u8]) -> Result<T, ObjectError> {
-    let object: T = kernoid_base::from_root(json)?;
+    let object: T = kernoid_core::from_root(json)?;
     // Where this version knows the position of a nested object, its type follows from it and is not written. What
     // this version does not know (members of later versions) is not checked: there an array may mix types.
     if let (Ok(received), Ok(known)) = (serde_json::from_slice(json), serde_json::to_value(&object))

@@ -35,7 +35,7 @@ crates.io, the release on GitHub; see CONTRIBUTING.md.
 ## What the library does not write itself
 
 - Canonical JSON, hashes, clocks, chains and base64 come from [kernoid](https://github.com/kernoid/kernoid)'s kit (MIT:
-  `kernoid-base`, `kernoid-codec`). `spec/` describes them in full and never refers to kernoid: another implementation
+  `kernoid-core`, `kernoid-codec`). `spec/` describes them in full and never refers to kernoid: another implementation
   does not need it. What is generic belongs there, what is accounting here.
 - Encryption, members and relays are the carrier's (part 0006); spezado uses kernoid's spaces.
 - XML is read with `roxmltree`: kernoid-markup's strict reader refuses processing instructions, which invoices carry

@@ -81,7 +81,7 @@ sha256:ee872f6362d30fc9f5a605100f42f88d9a73dc15b6769d766435fe161a7022e7
   `de_euer_2025()`, `de_hgb_275_gkv_2026()`), `EventSet::account_report` the HGB balance sheet
   (`de_hgb_266_2026()`).
 - **Encryption is the carrier's.** The library hands out and takes events as their canonical bytes; what moves them
-  between devices, end-to-end encrypted, is not part of it (part 0006). An event frame is that of `kernoid-base`'s
+  between devices, end-to-end encrypted, is not part of it (part 0006). An event frame is that of `kernoid-core`'s
   `log`, so kernoid's spaces carry books as they are.
 - **Balances are derived.** `EventSet::balances(until)` sums the postings per owner, account and currency;
   `EventSet::trial_balance(chart, until)` rolls them up the hierarchy. `CurrencyTable::v0_1()` says how each currency
