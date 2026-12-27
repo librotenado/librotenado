@@ -2,8 +2,6 @@
 //! Translation of electronic invoices according to EN 16931 into the model (spec part 0005): both syntaxes, UBL and
 //! UN/CEFACT CII – XRechnung, Peppol BIS Billing, and the XML embedded in ZUGFeRD and Factur-X PDFs.
 
-use roxmltree::{Document as Xml, Node};
-
 use std::collections::BTreeMap;
 
 use kernoid_codec::base64::STANDARD as BASE64;
@@ -13,6 +11,7 @@ use crate::{
     Delivery, DirectDebit, DocumentKind, Endpoint, Identifier, InvoiceContact, InvoiceData, InvoiceLine, InvoiceNote,
     InvoiceParty, InvoiceReferences, InvoiceTotals, ItemAttribute, Money, Original, Payment, PaymentCard, Period,
     PostalAddress, PrecedingInvoice, SupportingDocument, ThirdPartyPayment, VatBreakdown, VatCategory,
+    xml::{self, Node, all, at, text},
 };
 
 const UBL_INVOICE: &str = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2";
@@ -70,12 +69,11 @@ type Result<T> = std::result::Result<T, TranslationError>;
 /// Translates an electronic invoice in UBL or CII.
 pub fn read(xml: &[u8], currencies: &CurrencyTable) -> Result<TranslatedInvoice> {
     let text = std::str::from_utf8(xml).map_err(|e| TranslationError::Xml(e.to_string()))?;
-    let doc = Xml::parse(text).map_err(|e| TranslationError::Xml(e.to_string()))?;
-    let root = doc.root_element();
-    match (root.tag_name().namespace(), root.tag_name().name()) {
-        (Some(UBL_INVOICE), "Invoice") => ubl(root, false, currencies),
-        (Some(UBL_CREDIT_NOTE), "CreditNote") => ubl(root, true, currencies),
-        (Some(CII), "CrossIndustryInvoice") => cii(root, currencies),
+    let root = &xml::parse(text).map_err(|e| TranslationError::Xml(e.to_string()))?;
+    match (root.namespace.as_str(), root.name.as_str()) {
+        (UBL_INVOICE, "Invoice") => ubl(root, false, currencies),
+        (UBL_CREDIT_NOTE, "CreditNote") => ubl(root, true, currencies),
+        (CII, "CrossIndustryInvoice") => cii(root, currencies),
         _ => Err(TranslationError::Syntax),
     }
 }
@@ -98,25 +96,6 @@ pub fn read_pdf(pdf: &[u8], currencies: &CurrencyTable) -> Result<TranslatedInvo
         }
     }
     Err(last)
-}
-
-/// The first descendant along a path of local names.
-fn at<'a, 'i>(node: Node<'a, 'i>, path: &[&str]) -> Option<Node<'a, 'i>> {
-    let mut current = node;
-    for name in path {
-        current = current.children().find(|c| c.is_element() && c.tag_name().name() == *name)?;
-    }
-    Some(current)
-}
-
-/// All children with this local name.
-fn all<'a, 'i>(node: Node<'a, 'i>, name: &'a str) -> impl Iterator<Item = Node<'a, 'i>> + 'a {
-    node.children().filter(move |c| c.is_element() && c.tag_name().name() == name)
-}
-
-/// The trimmed text along a path, if present and not empty.
-fn text(node: Node, path: &[&str]) -> Option<String> {
-    at(node, path).and_then(|n| n.text()).map(str::trim).filter(|t| !t.is_empty()).map(str::to_owned)
 }
 
 fn required(node: Node, path: &[&str], term: &'static str) -> Result<String> {
@@ -282,7 +261,7 @@ fn ubl_address(node: Option<Node>, term: &'static str) -> Result<Option<PostalAd
 fn ubl_party(party: Node, terms: [&'static str; 2]) -> Result<InvoiceParty> {
     let tax_id = |vat: bool| {
         all(party, "PartyTaxScheme")
-            .find(|s| (text(*s, &["TaxScheme", "ID"]).as_deref() == Some("VAT")) == vat)
+            .find(|s| (text(s, &["TaxScheme", "ID"]).as_deref() == Some("VAT")) == vat)
             .and_then(|s| text(s, &["CompanyID"]))
     };
     let registered = text(party, &["PartyLegalEntity", "RegistrationName"]);
@@ -369,13 +348,13 @@ fn ubl(root: Node, credit_note: bool, currencies: &CurrencyTable) -> Result<Tran
     let tax_total = tax_totals
         .iter()
         .copied()
-        .find(|t| at(*t, &["TaxAmount"]).and_then(|a| a.attribute("currencyID")) == Some(currency.as_str()));
+        .find(|t| at(t, &["TaxAmount"]).and_then(|a| a.attribute("currencyID")) == Some(currency.as_str()));
     let tax_accounting = match text(root, &["TaxCurrencyCode"]).filter(|c| c != currency.as_str()) {
         Some(code) => {
             let (tax_currency, tax_decimals) = self::currency(&code, currencies)?;
             tax_totals
                 .iter()
-                .filter_map(|t| at(*t, &["TaxAmount"]))
+                .filter_map(|t| at(t, &["TaxAmount"]))
                 .find(|a| a.attribute("currencyID") == Some(code.as_str()))
                 .and_then(|a| a.text())
                 .map(|value| money(value.trim(), &tax_currency, tax_decimals, "BT-111"))
@@ -411,7 +390,7 @@ fn ubl(root: Node, credit_note: bool, currencies: &CurrencyTable) -> Result<Tran
             id: text(line, &["ID"]),
             note: text(line, &["Note"]),
             object: all(line, "DocumentReference")
-                .find(|d| text(*d, &["DocumentTypeCode"]).as_deref() == Some("130"))
+                .find(|d| text(d, &["DocumentTypeCode"]).as_deref() == Some("130"))
                 .and_then(|d| identifier(at(d, &["ID"]), "schemeID")),
             order_line: text(line, &["OrderLineReference", "LineID"]),
             accounting: text(line, &["AccountingCost"]),
@@ -507,7 +486,7 @@ fn ubl(root: Node, credit_note: bool, currencies: &CurrencyTable) -> Result<Tran
                 remittance: text(first, &["PaymentID"]),
                 transfers: means
                     .iter()
-                    .filter_map(|m| at(*m, &["PayeeFinancialAccount"]))
+                    .filter_map(|m| at(m, &["PayeeFinancialAccount"]))
                     .filter_map(|a| {
                         Some(CreditTransfer {
                             account: text(a, &["ID"])?,
@@ -629,8 +608,9 @@ fn cii_address(node: Option<Node>, term: &'static str) -> Result<Option<PostalAd
 /// The identifiers of a party in CII: `ID` without a scheme, `GlobalID` with one.
 fn cii_identifiers(party: Node) -> Vec<Identifier> {
     party
-        .children()
-        .filter(|c| c.is_element() && matches!(c.tag_name().name(), "ID" | "GlobalID"))
+        .children
+        .iter()
+        .filter(|c| matches!(c.name.as_str(), "ID" | "GlobalID"))
         .filter_map(|c| identifier(Some(c), "schemeID"))
         .collect()
 }
@@ -752,7 +732,7 @@ fn cii(root: Node, currencies: &CurrencyTable) -> Result<TranslatedInvoice> {
                 id: text(line, &["AssociatedDocumentLineDocument", "LineID"]),
                 note: text(line, &["AssociatedDocumentLineDocument", "IncludedNote", "Content"]),
                 object: all(line_settlement, "AdditionalReferencedDocument")
-                    .find(|d| text(*d, &["TypeCode"]).as_deref() == Some("130"))
+                    .find(|d| text(d, &["TypeCode"]).as_deref() == Some("130"))
                     .and_then(|d| {
                         let mut id = identifier(at(d, &["IssuerAssignedID"]), "schemeID")?;
                         id.scheme = text(d, &["ReferenceTypeCode"]);
@@ -868,11 +848,11 @@ fn cii(root: Node, currencies: &CurrencyTable) -> Result<TranslatedInvoice> {
                 transfers: means
                     .iter()
                     .filter_map(|m| {
-                        let account = at(*m, &["PayeePartyCreditorFinancialAccount"])?;
+                        let account = at(m, &["PayeePartyCreditorFinancialAccount"])?;
                         Some(CreditTransfer {
                             account: text(account, &["IBANID"]).or_else(|| text(account, &["ProprietaryID"]))?,
                             name: text(account, &["AccountName"]),
-                            provider: text(*m, &["PayeeSpecifiedCreditorFinancialInstitution", "BICID"]),
+                            provider: text(m, &["PayeeSpecifiedCreditorFinancialInstitution", "BICID"]),
                         })
                     })
                     .collect(),
@@ -2381,6 +2361,6 @@ mod tests {
         assert!(xmp.contains("<fx:ConformanceLevel>XRECHNUNG</fx:ConformanceLevel>"));
         let fresh = facturx_xmp(None);
         assert_eq!(fresh.matches("<pdfaExtension:schemas>").count(), 1);
-        assert!(roxmltree::Document::parse(&fresh).is_ok() && roxmltree::Document::parse(&xmp).is_ok());
+        assert!(crate::xml::parse(&fresh).is_ok() && crate::xml::parse(&xmp).is_ok());
     }
 }

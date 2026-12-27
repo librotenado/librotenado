@@ -74,6 +74,50 @@ fn rejects_what_is_no_invoice() {
     assert!(en16931::read(b"not xml", &currencies).is_err());
 }
 
+/// What invoices carry besides the content the standard describes changes nothing: a byte order mark, a stylesheet, an
+/// encoding other than the file's, prefixes of one's own.
+#[test]
+fn reads_past_what_says_nothing() {
+    let currencies = CurrencyTable::v0_1();
+    let path = format!("{}/tests/data/en16931/01.01a-INVOICE_ubl.xml", env!("CARGO_MANIFEST_DIR"));
+    let xml = std::fs::read_to_string(path).unwrap();
+    let (_, content) = xml.split_once("?>").unwrap();
+    let expected = read("01.01a-INVOICE_ubl.xml");
+    for head in [
+        "",
+        "\u{feff}<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><?xml-stylesheet type=\"text/xsl\" href=\"xrechnung.xsl\"?>",
+        "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>",
+    ] {
+        let read = en16931::read(format!("{head}{content}").as_bytes(), &currencies).unwrap();
+        assert_eq!(read, expected, "{head}");
+    }
+    let renamed = xml.replace("cbc:", "b:").replace("xmlns:cbc=", "xmlns:b=");
+    assert!(renamed.contains("<b:ID>"));
+    assert_eq!(en16931::read(renamed.as_bytes(), &currencies).unwrap(), expected);
+}
+
+/// Lines within lines as deep as XML is read at all: they are read or refused, and never end the program.
+#[test]
+fn deeply_nested_lines_do_no_harm() {
+    let path = format!("{}/tests/data/en16931/01.01a-INVOICE_ubl.xml", env!("CARGO_MANIFEST_DIR"));
+    let xml = std::fs::read_to_string(path).unwrap();
+    let (open, close) = ("<cac:InvoiceLine>", "</cac:InvoiceLine>");
+    let start = xml.find(open).unwrap() + open.len();
+    let end = xml.find(close).unwrap();
+    let line = &xml[start..end];
+    let nested = |depth: usize| {
+        let subs = format!("<cac:SubInvoiceLine>{line}").repeat(depth) + &"</cac:SubInvoiceLine>".repeat(depth);
+        en16931::read(format!("{}{subs}{}", &xml[..end], &xml[end..]).as_bytes(), &CurrencyTable::v0_1())
+    };
+    let mut lines = &nested(50).unwrap().invoice.lines[0];
+    for _ in 0..50 {
+        lines = &lines.sub_lines[0];
+    }
+    assert!(lines.sub_lines.is_empty());
+    assert!(matches!(nested(5000), Err(en16931::TranslationError::Xml(_))));
+}
+
 /// A PDF with an invoice attached, as ZUGFeRD and Factur-X carry it.
 #[cfg(feature = "pdf")]
 #[test]
@@ -253,6 +297,36 @@ mod data_transfer {
         }
     }
 
+    /// The file of each `Table` of an `index.xml`, with the number of its columns.
+    fn tables(index: &str) -> Vec<(String, usize)> {
+        use kernoid_markup::xml::{Event, Limits, Reader};
+        let limits = Limits { size: 1 << 20, depth: 16, attributes: 8, name: 64 };
+        let mut reader = Reader::new(index, limits).unwrap();
+        let (mut path, mut tables) = (Vec::new(), Vec::new());
+        loop {
+            match reader.next_event().unwrap() {
+                Event::Start(tag) => {
+                    path.push(tag.local);
+                    match tag.local {
+                        "Table" => tables.push((String::new(), 0)),
+                        "VariableColumn" => tables.last_mut().unwrap().1 += 1,
+                        _ => {}
+                    }
+                }
+                Event::Text(text) if path.ends_with(&["Table", "URL"]) => {
+                    tables.last_mut().unwrap().0.push_str(&text.text);
+                }
+                Event::End(_) => assert!(path.pop().is_some()),
+                Event::Eof => break,
+                _ => {}
+            }
+            assert!(path.first().is_none_or(|root| *root == "DataSet"));
+        }
+        assert_eq!(tables.len(), 3);
+        assert!(tables.iter().all(|(_, columns)| *columns > 0));
+        tables
+    }
+
     #[test]
     fn an_export_for_a_tax_audit() {
         let files = exported();
@@ -261,15 +335,10 @@ mod data_transfer {
         let text =
             |name: &str| String::from_utf8(files.iter().find(|f| f.path == name).unwrap().content.clone()).unwrap();
         let index = text("index.xml");
-        let doc = roxmltree::Document::parse_with_options(
-            &index,
-            roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() },
-        )
-        .unwrap();
-        assert_eq!(doc.root_element().tag_name().name(), "DataSet");
-        for table in doc.descendants().filter(|n| n.has_tag_name("Table")) {
-            let url = table.children().find(|c| c.has_tag_name("URL")).unwrap().text().unwrap();
-            let columns = table.descendants().filter(|n| n.has_tag_name("VariableColumn")).count();
+        // The declaration of the document's type names the DTD of the standard, which kernoid's reader refuses.
+        let (head, content) = index.split_once("<!DOCTYPE DataSet SYSTEM \"gdpdu-01-09-2004.dtd\">").unwrap();
+        for table in tables(&format!("{head}{content}")) {
+            let (url, columns) = (&table.0, table.1);
             for line in text(url).lines() {
                 let cells = line.split(';').count();
                 assert!(cells >= columns, "{url}: {cells} cells for {columns} columns in {line}");

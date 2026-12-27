@@ -3,11 +3,10 @@
 //! deliver them – and the intraday report camt.052 and the notification camt.054, which carry entries the same way.
 //! Elements are matched by their local names, whatever their namespace.
 
-use roxmltree::{Document as Xml, Node};
-
 use crate::{
     Counterparty, Currency, CurrencyTable, Date, DocumentKind, EntryDetail, Money, ReadError, ReadStatement,
     StatementAccount, StatementData, StatementEntry,
+    xml::{self, Node, all, at, text},
 };
 
 /// The name of the format.
@@ -18,25 +17,6 @@ pub const FORMAT_REPORT: &str = "iso20022-camt.052";
 pub const FORMAT_NOTIFICATION: &str = "iso20022-camt.054";
 
 type Result<T> = std::result::Result<T, ReadError>;
-
-/// The first descendant along a path of local names.
-fn at<'a, 'i>(node: Node<'a, 'i>, path: &[&str]) -> Option<Node<'a, 'i>> {
-    let mut current = node;
-    for name in path {
-        current = current.children().find(|c| c.is_element() && c.tag_name().name() == *name)?;
-    }
-    Some(current)
-}
-
-/// All children with this local name.
-fn all<'a, 'i>(node: Node<'a, 'i>, name: &'a str) -> impl Iterator<Item = Node<'a, 'i>> + 'a {
-    node.children().filter(move |c| c.is_element() && c.tag_name().name() == name)
-}
-
-/// The trimmed text along a path, if present and not empty.
-fn text(node: Node, path: &[&str]) -> Option<String> {
-    at(node, path).and_then(|n| n.text()).map(str::trim).filter(|t| !t.is_empty()).map(str::to_owned)
-}
 
 /// A date, from `Dt` or the day of `DtTm`.
 fn date(node: Node, element: &'static str) -> Result<Option<Date>> {
@@ -207,8 +187,7 @@ fn statement(stmt: Node, format: &'static str, currencies: &CurrencyTable) -> Re
 /// camt.054 notification – one per `Ntfctn`.
 pub fn read(xml: &[u8], currencies: &CurrencyTable) -> Result<Vec<ReadStatement>> {
     let text = std::str::from_utf8(xml).map_err(|e| ReadError::Encoding(e.to_string()))?;
-    let doc = Xml::parse(text).map_err(|e| ReadError::Encoding(e.to_string()))?;
-    let root = doc.root_element();
+    let root = &xml::parse(text).map_err(|e| ReadError::Encoding(e.to_string()))?;
     let kinds = [
         ("BkToCstmrStmt", "Stmt", FORMAT),
         ("BkToCstmrAcctRpt", "Rpt", FORMAT_REPORT),

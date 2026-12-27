@@ -81,6 +81,7 @@ mod profit_tax;
 mod report;
 mod statement;
 mod tax;
+mod xml;
 
 // What every program on kernoid shares: canonical JSON, hashes, objects with their type, clocks and chains. The
 // specification describes it in full (parts 0002 and 0003); that the library takes it from kernoid is a detail.

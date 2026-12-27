@@ -305,6 +305,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "kernoid-markup"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0e5d86834ea801c9d6b6b9269ee2c2ed12f1bdc7b088975014de2d31cf926d6a"
+
+[[package]]
 name = "libc"
 version = "0.2.190"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -316,8 +322,8 @@ version = "0.26.0"
 dependencies = [
  "kernoid-codec",
  "kernoid-core",
+ "kernoid-markup",
  "lopdf",
- "roxmltree",
  "serde",
  "serde_json",
  "thiserror",
@@ -463,15 +469,6 @@ checksum = "22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91"
 dependencies = [
  "crossbeam-deque",
  "crossbeam-utils",
-]
-
-[[package]]
-name = "roxmltree"
-version = "0.21.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f1964b10c76125c36f8afe190065a4bf9a87bf324842c05701330bba9f1cacbb"
-dependencies = [
- "memchr",
 ]
 
 [[package]]

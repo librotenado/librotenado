@@ -34,12 +34,13 @@ crates.io, the release on GitHub; see CONTRIBUTING.md.
 
 ## What the library does not write itself
 
-- Canonical JSON, hashes, clocks, chains and base64 come from [kernoid](https://github.com/kernoid/kernoid)'s kit (MIT:
-  `kernoid-core`, `kernoid-codec`). `spec/` describes them in full and never refers to kernoid: another implementation
+- Canonical JSON, hashes, clocks, chains, base64 and the XML reader come from [kernoid](https://github.com/kernoid/kernoid)'s kit (MIT:
+  `kernoid-core`, `kernoid-codec`, `kernoid-markup`). `spec/` describes them in full and never refers to kernoid: another implementation
   does not need it. What is generic belongs there, what is accounting here.
 - Encryption, members and relays are the carrier's (part 0006); spezado uses kernoid's spaces.
-- XML is read with `roxmltree`: kernoid-markup's strict reader refuses processing instructions, which invoices carry
-  (`<?xml-stylesheet …?>`), and gives no tree.
+- XML is read with `kernoid-markup`; `crates/librotenado/src/xml.rs` makes the small tree of it that invoices and
+  statements are read from. The reader refuses processing instructions, which invoices carry (`<?xml-stylesheet …?>`),
+  and any encoding but UTF-8 by its name: `xml.rs` takes both out before.
 
 ## Licences
 
@@ -52,7 +53,7 @@ crates.io, the release on GitHub; see CONTRIBUTING.md.
 
 - Library and specification change together: what `spec/` says is what the library does, and the other way round.
 - `cargo fmt`, `cargo clippy --all-targets` (no warnings) and `cargo test` before every commit; `cargo deny check`
-  and `scripts/check-age.py` after changing dependencies.
+  and `scripts/check-age.py` after changing dependencies. Each has its reason in `dependencies.toml`.
 - **Shape after falkoss/starterpack** (`docs/practices.md`), with these deviations and their reasons:
   - **Ranges in `Cargo.toml`, not exact versions:** the library is built on by others, and exact versions would force
     theirs. The rule of 14 days holds for `Cargo.lock`.
