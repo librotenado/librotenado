@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # A release, from a tag `vX.Y.Z` on a commit of main, shaped like kernoid's. Nothing is checked twice: `candidate` waits
 # until main's run of ci.yml passed for the commit, and looks whether the changelog and the versions are the tag's
-# (scripts/release-check.sh). Then `approve` waits for a maintainer – the environment `release`, the only one with
+# (scripts/release-check.sh) and whether the environment `release` has a reviewer. Then `approve` waits for a maintainer – the environment `release`, the only one with
 # reviewers. After it `crate` publishes the library on crates.io, and `announce` makes the release on GitHub from the
 # changelog. The environment `crates-io` is what crates.io's trusted publishing names, together with this file; it
 # admits only tags `v*` and asks nobody. Only this workflow may publish: ci.yml has no `id-token`. Every job can run
@@ -36,6 +36,15 @@ jobs:
             || { echo "::error::$GITHUB_REF_NAME is not on main: release a commit of main"; exit 1; }
       - name: The checkout is this release
         run: scripts/release-check.sh "${GITHUB_REF_NAME#v}"
+      # GitHub makes a missing environment by itself, without reviewers: `approve` would then ask nobody.
+      - name: The environment `release` has a reviewer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/release" \
+            --jq '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length') || reviewers=0
+          [ "$reviewers" -gt 0 ] 2>/dev/null \
+            || { echo "::error::the environment release is missing or has no required reviewers (Settings → Environments)"; exit 1; }
       - name: Main's run of the commit passed
         env:
           GH_TOKEN: ${{ github.token }}
