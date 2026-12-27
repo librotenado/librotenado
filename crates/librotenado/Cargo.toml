@@ -24,7 +24,7 @@ kernoid-core = { version = "0.11.0", features = ["log"] }
 kernoid-codec = { version = "0.11.0", features = ["base64"] }
 kernoid-markup = { version = "0.11.0", features = ["xml"] }
 lopdf = { version = "0.45.0", default-features = false, features = ["rayon"], optional = true }
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.154"
 thiserror = "2.0.21"
 
