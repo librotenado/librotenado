@@ -24,8 +24,6 @@ pub(crate) struct Element {
     /// The elements directly in it.
     pub(crate) children: Vec<Element>,
     text: Option<String>,
-    /// Whether something other than text came already: what follows is not its text any more.
-    text_ended: bool,
 }
 
 /// An element of a document that is read.
@@ -40,7 +38,6 @@ impl Element {
             attributes: own.map(|a| (a.local.to_owned(), a.value)).collect(),
             children: Vec::new(),
             text: None,
-            text_ended: false,
         }
     }
 
@@ -49,14 +46,10 @@ impl Element {
         self.attributes.iter().find(|(own, _)| own == name).map(|(_, value)| value.as_str())
     }
 
-    /// The text the element starts with, up to its first child, comment or processing instruction.
+    /// The text of the element up to its first child, whole: comments, processing instructions and CDATA sections do not
+    /// part it, so `1<!-- -->00` is 100 and never 1.
     pub(crate) fn text(&self) -> Option<&str> {
         self.text.as_deref()
-    }
-
-    fn push(&mut self, child: Element) {
-        self.text_ended = true;
-        self.children.push(child);
     }
 }
 
@@ -90,22 +83,17 @@ pub(crate) fn parse(input: &str) -> Result<Element, Error> {
             Event::Empty(tag) => Some(Element::new(tag)),
             Event::End(_) => open.pop(),
             Event::Text(run) => {
-                if let Some(element) = open.last_mut().filter(|e| !e.text_ended) {
+                if let Some(element) = open.last_mut().filter(|e| e.children.is_empty()) {
                     element.text.get_or_insert_default().push_str(&run.text);
                 }
                 continue;
             }
-            Event::Comment(_) => {
-                if let Some(element) = open.last_mut() {
-                    element.text_ended = true;
-                }
-                continue;
-            }
+            Event::Comment(_) => continue,
             // The reader ends only after the root element was closed.
             Event::Eof => return root.ok_or(Error { kind: ErrorKind::Empty, position: 0 }),
         };
         match (open.last_mut(), closed) {
-            (Some(parent), Some(element)) => parent.push(element),
+            (Some(parent), Some(element)) => parent.children.push(element),
             (None, element) => root = element,
             (Some(_), None) => {}
         }
@@ -114,8 +102,8 @@ pub(crate) fn parse(input: &str) -> Result<Element, Error> {
 
 /// `input` without what the reader refuses but invoices and statements carry:
 ///
-/// - Processing instructions, such as `<?xml-stylesheet …?>`, become empty comments. They say nothing about the
-///   content, and a comment parts text just as they do.
+/// - Processing instructions, such as `<?xml-stylesheet …?>`, become empty comments, which are passed over. They
+///   say nothing about the content.
 /// - The XML declaration goes, unchecked: the bytes were decoded as UTF-8 before, and some files name another encoding
 ///   (`ISO-8859-1`) without holding anything that would differ in it.
 fn readable(input: &str) -> Cow<'_, str> {
@@ -203,12 +191,27 @@ mod tests {
     }
 
     #[test]
-    fn text_goes_up_to_the_first_thing_that_is_no_text() {
+    fn text_is_read_whole_up_to_the_first_child() {
         assert_eq!(root_text("<a>1<![CDATA[<2>&amp;]]>3</a>").as_deref(), Some("1<2>&amp;3"));
         assert_eq!(root_text("<a>1<b/>2</a>").as_deref(), Some("1"));
-        assert_eq!(root_text("<a>1<!-- x -->2</a>").as_deref(), Some("1"));
-        assert_eq!(root_text("<a>1<?x y?>2</a>").as_deref(), Some("1"));
-        assert_eq!(root_text("<a><!-- x -->2</a>"), None);
+        assert_eq!(root_text("<a>1<b/><!-- x -->2</a>").as_deref(), Some("1"));
+        for xml in [
+            "<a>1<!-- x -->00</a>",
+            "<a>1<!-- --><!-- -->00</a>",
+            "<a>1<?x y?>00</a>",
+            "<a><!-- x -->100</a>",
+            "<a><?x y?>100<!-- x --></a>",
+            "<a><![CDATA[1]]>00</a>",
+            "<a>1<![CDATA[00]]></a>",
+            "<a>1<!-- x --><![CDATA[0]]><?x y?>&#48;</a>",
+            "<a><![CDATA[1]]><!-- x --><![CDATA[00]]></a>",
+        ] {
+            assert_eq!(root_text(xml).as_deref(), Some("100"), "{xml}");
+        }
+        // Only what is no text is left out: the inside of a CDATA section is text, the inside of a comment is not.
+        assert_eq!(root_text("<a>1<![CDATA[<!-- 2 -->]]>3</a>").as_deref(), Some("1<!-- 2 -->3"));
+        assert_eq!(root_text("<a>1<!-- <![CDATA[2]]> -->3</a>").as_deref(), Some("13"));
+        assert_eq!(root_text("<a><!-- x --></a>"), None);
         assert_eq!(root_text("<a></a>"), None);
     }
 

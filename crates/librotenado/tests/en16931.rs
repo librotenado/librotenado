@@ -97,6 +97,36 @@ fn reads_past_what_says_nothing() {
     assert_eq!(en16931::read(renamed.as_bytes(), &currencies).unwrap(), expected);
 }
 
+/// A comment, an instruction or a CDATA section within a value changes nothing: no amount is cut short by one.
+#[test]
+fn values_are_read_whole() {
+    let currencies = CurrencyTable::v0_1();
+    for name in ["01.01a-INVOICE_ubl.xml", "01.01a-INVOICE_uncefact.xml"] {
+        let path = format!("{}/tests/data/en16931/{name}", env!("CARGO_MANIFEST_DIR"));
+        let xml = std::fs::read_to_string(path).unwrap();
+        let (_, content) = xml.split_once("?>").unwrap();
+        let expected = read(name);
+        for within in ["<!-- x -->", "<?p x?>", "<![CDATA[]]>"] {
+            // After the first letter or digit of each text.
+            let mut split = String::new();
+            let mut values = 0;
+            for run in content.split_inclusive('>') {
+                let first = run.char_indices().find(|(_, c)| !c.is_whitespace()).filter(|(_, c)| c.is_alphanumeric());
+                match first {
+                    Some((at, c)) if run.contains("</") => {
+                        let (before, after) = run.split_at(at + c.len_utf8());
+                        split.extend([before, within, after]);
+                        values += 1;
+                    }
+                    _ => split.push_str(run),
+                }
+            }
+            assert!(values > 50, "{name}: {values} values");
+            assert_eq!(en16931::read(split.as_bytes(), &currencies).unwrap(), expected, "{name} {within}");
+        }
+    }
+}
+
 /// Lines within lines as deep as XML is read at all: they are read or refused, and never end the program.
 #[test]
 fn deeply_nested_lines_do_no_harm() {

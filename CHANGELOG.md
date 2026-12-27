@@ -9,9 +9,11 @@ Nothing changes in the specification.
 
 - Fixed: an invoice with lines nested thousands deep ended the program that read it, for want of stack. XML nested deeper
   than 64 elements is now refused.
-- Library: XML is read with `kernoid-markup` instead of `roxmltree`, and invoices and statements are read as before. New
-  are limits – an element with more than 256 attributes or a name longer than 1024 bytes is refused – and the wording in
-  `TranslationError::Xml` and `ReadError::Encoding`.
+- Fixed: the text of an element in an invoice or a statement was read only up to the first comment or processing
+  instruction in it, so that `<Amount>1<!-- -->00</Amount>` gave 1. It is read whole now: 100.
+- Library: XML is read with `kernoid-markup` instead of `roxmltree`, and invoices and statements are read as before but
+  for what is fixed above. New are limits – an element with more than 256 attributes or a name longer than 1024 bytes is
+  refused – and the wording in `TranslationError::Xml` and `ReadError::Encoding`.
 
 ## [0.26.0] – 2026-12-26
 
