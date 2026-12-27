@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
-# Format, lints and tests of the library on Linux and macOS; the written XRechnung checked by the KoSIT validator;
-# dependencies (cargo deny). The licence check (REUSE) and a sign-off (DCO) on every commit of a pull request come
-# from falkoss/starterpack, pinned by commit. Actions are pinned by commit, with the version as a comment, downloads by
+# Format, lints and tests of the library on Linux and macOS; a build with the oldest Rust it names; the written XRechnung
+# checked by the KoSIT validator; dependencies (cargo deny). The licence check (REUSE) and a sign-off (DCO) on every
+# commit come from falkoss/starterpack, pinned by commit. Actions are pinned by commit, with the version as a comment, downloads by
 # their SHA-256. A release waits for this run on main and publishes the library: release.yml.
 name: CI
 
@@ -19,20 +19,43 @@ env:
   RUSTFLAGS: -D warnings
 
 jobs:
+  # Which Mac the macOS job takes: the organisation's own if it is online, else GitHub's.
+  mac:
+    uses: falkoss/starterpack/.github/workflows/macos-runner.yml@ecd773ca4e2203c50e1a99ce29de24acbc12ec79
+    secrets:
+      RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
+
   rust:
+    needs: mac
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+        os: [linux, macos]
+    runs-on: ${{ matrix.os == 'macos' && fromJSON(needs.mac.outputs.runner) || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: falkoss/starterpack/.github/actions/rustup@ecd773ca4e2203c50e1a99ce29de24acbc12ec79 # where a Mac of our own has none
       - name: Rust toolchain from rust-toolchain.toml
         run: rustup toolchain install
+      # Not on a Mac of our own: it clears ~/.cargo afterwards, which all runners there share and build from.
       - uses: Swatinem/rust-cache@2201cc584a476d1b508be977bbe4b7d1c7a52e9c # v2.9.3
+        if: runner.environment == 'github-hosted'
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets
       - run: cargo test --locked
+
+  # The oldest Rust that `rust-version` names: programs with an older toolchain than ours build the library in. Without
+  # the tests, which run with rust-toolchain.toml's.
+  oldest-rust:
+    runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: "1.94.1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - uses: Swatinem/rust-cache@2201cc584a476d1b508be977bbe4b7d1c7a52e9c # v2.9.3
+      - run: cargo check --locked
+      - run: cargo check --locked --no-default-features
 
   xrechnung:
     runs-on: ubuntu-latest
@@ -66,11 +89,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
         with:
           command: check
 
   licences:
-    uses: falkoss/starterpack/.github/workflows/reuse.yml@4c37856fa8c0e9a415d1bf207a1d6ccefb1157b6
+    uses: falkoss/starterpack/.github/workflows/reuse.yml@ecd773ca4e2203c50e1a99ce29de24acbc12ec79
   sign-off:
-    uses: falkoss/starterpack/.github/workflows/dco.yml@4c37856fa8c0e9a415d1bf207a1d6ccefb1157b6
+    uses: falkoss/starterpack/.github/workflows/dco.yml@ecd773ca4e2203c50e1a99ce29de24acbc12ec79
