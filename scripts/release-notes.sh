@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 version=${1:?usage: scripts/release-notes.sh <version>}
 files="https://github.com/librotenado/librotenado/blob/v$version/"
 awk -v version="$version" '
-    /^## / { if (inside) exit; inside = ($2 == version); next }
+    /^## / { if (inside) exit; inside = ($2 == "[" version "]"); next }
     inside && (written || NF) { print; written = 1 }
     END { exit !written }
 ' CHANGELOG.md | sed -E "s~\]\((spec|docs|crates)/~](${files}\1/~g"

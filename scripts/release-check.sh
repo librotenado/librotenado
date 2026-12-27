@@ -23,8 +23,8 @@ said=$(grep -A 1 '^name = "librotenado"$' Cargo.lock | sed -n 's/^version = "\(.
 [ "$said" = "$version" ] || problem Cargo.lock "says version ${said:-(none)}, not $version"
 
 # The newest section is the version's, with the day of the release.
-heading=$(grep -m 1 '^## ' CHANGELOG.md || true)
-[[ "$heading " == "## $version "* ]] || problem CHANGELOG.md "the newest section is \"$heading\", not $version"
+heading=$(grep '^## ' CHANGELOG.md | grep -v -m 1 '^## \[Unreleased\]' || true)
+[[ "$heading " == "## [$version] "* ]] || problem CHANGELOG.md "the newest section is \"$heading\", not [$version]"
 [[ $heading =~ \ –\ [0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || problem CHANGELOG.md "\"$heading\" has no date"
 scripts/release-notes.sh "$version" >/dev/null || problem CHANGELOG.md "nothing is written about $version"
 

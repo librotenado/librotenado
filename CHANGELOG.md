@@ -1,8 +1,19 @@
 # Changelog
 
-Specification and library share one version. Until 1.0, any version may change what an earlier one specified.
+Specification and library share one version. Until 1.0, any version may change what an earlier one specified. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## 0.26.0 – 2026-12-26
+## [Unreleased]
+
+Nothing changes in the specification.
+
+- Fixed: an invoice with lines nested thousands deep ended the program that read it, for want of stack. XML nested deeper
+  than 64 elements is now refused.
+- Library: XML is read with `kernoid-markup` instead of `roxmltree`, and invoices and statements are read as before. New
+  are limits – an element with more than 256 attributes or a name longer than 1024 bytes is refused – and the wording in
+  `TranslationError::Xml` and `ReadError::Encoding`.
+
+## [0.26.0] – 2026-12-26
 
 On kernoid 0.11: its crate `kernoid-base` is now `kernoid-core`. Nothing changes in the specification, nor in the bytes
 and hashes of events.
@@ -17,7 +28,7 @@ and hashes of events.
   | `ChainProblem`, `Clock`, `DeviceId`, `EventHash`, `Hlc` | `kernoid_base::log::…` | `kernoid_core::log::…` |
   | – (the error of an invalid device name or hash) | `kernoid_base::ParseError` | `kernoid_core::ParseError` |
 
-## 0.25.0 – 2026-12-26
+## [0.25.0] – 2026-12-26
 
 The generic parts come from kernoid.
 
@@ -32,14 +43,14 @@ The generic parts come from kernoid.
 - Stricter: an event with `seq` 0, with unknown members in `time` or with a kind outside `a-z`, `0-9` and `_` is
   refused.
 
-## 0.24.1 – 2026-12-19
+## [0.24.1] – 2026-12-19
 
 Security updates, nothing changes in the specification.
 
 - lopdf without its default features: chrono, which is unmaintained (RUSTSEC-2026-0543), is no longer a dependency.
 - serde_json 1.0.157 (RUSTSEC-2026-0649, -0650, -0659) and curve25519-dalek 5.1.0 (RUSTSEC-2026-0620).
 
-## 0.24.0 – 2026-11-06
+## [0.24.0] – 2026-11-06
 
 The year change.
 
@@ -50,7 +61,7 @@ The year change.
   2027 (633 euros, from the minimum wage of 14.60 euros). The Programmablaufplan 2027 and the values of the social
   insurance of 2027 are not yet published.
 
-## 0.23.0 – 2026-11-06
+## [0.23.0] – 2026-11-06
 
 The rulebook.
 
@@ -68,7 +79,7 @@ The rulebook.
 - Library: `LawValues`, `LawValue`; `calculator::calculate`; `payroll::wage_tax_steps`, `WageTaxStep`;
   `scripts/pap.py` writes `trace()` with the PAP's explanations.
 
-## 0.22.0 – 2026-11-06
+## [0.22.0] – 2026-11-06
 
 The gaps of German law that need neither ERiC nor a tax adviser.
 
@@ -91,7 +102,7 @@ The gaps of German law that need neither ERiC nor a tax adviser.
   `single_parent_children`; `PayItemKind::Pension`, `PensionStart`, `GermanTax::active_pension`; `Liability`,
   `CapitalAccount`.
 
-## 0.21.0 – 2026-11-06
+## [0.21.0] – 2026-11-06
 
 Payroll completed; trade tax by the law of 2025; the lines of the income tax forms.
 
@@ -111,7 +122,7 @@ Payroll completed; trade tax by the law of 2025; the lines of the income tax for
   `PayrollError::ShortTerm`, `GermanTax::short_term`, `GermanInsurance::household`; `scripts/pap.py` reads
   `new BigDecimal(…)`.
 
-## 0.20.0 – 2026-11-05
+## [0.20.0] – 2026-11-05
 
 Payroll.
 
@@ -131,7 +142,7 @@ Payroll.
   `payroll_report`, `employees_paid`, `contribution_statement`; `Payslip::postings`; `Derivation::Payroll`;
   `ReportMapping::de_lsta_2026`; `FilingKind::WageTaxReturn`; names `payroll/*`, `de-lsta/*`, `de-bn/*`.
 
-## 0.19.0 – 2026-11-05
+## [0.19.0] – 2026-11-05
 
 Income tax of a person running a business.
 
@@ -142,7 +153,7 @@ Income tax of a person running a business.
 - Library: `EventSet::income_tax`, `IncomeTax`, `IncomeTaxFacts`, `income_tax_tariff`, `solidarity_surcharge`;
   names `de-est/*`.
 
-## 0.18.0 – 2026-11-05
+## [0.18.0] – 2026-11-05
 
 Taxes on profit: corporation tax, the solidarity surcharge and trade tax.
 
@@ -159,7 +170,7 @@ Taxes on profit: corporation tax, the solidarity surcharge and trade tax.
   `Configuration::trade_tax_multiplier`. On a cash basis a booking counts on
   the day it is attributed to.
 
-## 0.17.0 – 2026-11-05
+## [0.17.0] – 2026-11-05
 
 The tax codes of DATEV's automatic accounts, and the cash discounts of SKR 03 and SKR 04.
 
@@ -172,7 +183,7 @@ The tax codes of DATEV's automatic accounts, and the cash discounts of SKR 03 an
 - [0005 Documents](spec/0005-documents.md): the code lists are published under CC BY 4.0 with the specification.
 - Library: `Chart::tax_code`.
 
-## 0.16.0 – 2026-11-05
+## [0.16.0] – 2026-11-05
 
 Withdrawn currencies, a financial year from the middle of a month, remaining terms, the E-Bilanz per legal form and
 its reconciliation, the extension of XRechnung, code lists, sealed names and padded envelopes.
@@ -206,7 +217,7 @@ its reconciliation, the extension of XRechnung, code lists, sealed names and pad
   `display_name`, `is_active_on`, `SealedName`, `MemberList::active_member` and `expired`, `Envelope::padded`.
   Balances and reports from accounts are those of the commercial balance sheet.
 
-## 0.15.0 – 2026-11-05
+## [0.15.0] – 2026-11-05
 
 Corrections, notifications, outdated filings, shortened balance sheets.
 
@@ -222,7 +233,7 @@ Corrections, notifications, outdated filings, shortened balance sheets.
   `OriginalChanged`; `camt::read` takes camt.052 and camt.054 (`FORMAT_REPORT`, `FORMAT_NOTIFICATION`);
   `hgb_shortened`, `HgbSize`. `gobd::export` takes the national chart as a new last argument.
 
-## 0.14.0 – 2026-11-05
+## [0.14.0] – 2026-11-05
 
 The annual VAT return, the ten-day rule, fixed assets.
 
@@ -259,7 +270,7 @@ The annual VAT return, the ten-day rule, fixed assets.
   `EventSet::asset_report`, `ReportMapping::de_aveuer_2026`; `ReportMapping` has the new members `accounts_first`, `asset_groups`,
   `asset_fields`, `pools`.
 
-## 0.13.0 – 2026-11-05
+## [0.13.0] – 2026-11-05
 
 Customers and suppliers.
 
@@ -272,7 +283,7 @@ Customers and suppliers.
   `EventSet::relations`, `EventSet::match_parties` with `PartyMatch` and `MatchBy`; `PartyProblem::UnknownParty` and
   `PartyProblem::NumberTaken`. `Organisation` and `Person` have the new member `bank_accounts`.
 
-## 0.12.0 – 2026-11-05
+## [0.12.0] – 2026-11-05
 
 Filings per customer.
 
@@ -282,7 +293,7 @@ Filings per customer.
 - Library: `Derivation::Customers`, so that `EventSet::report_content` derives the recapitulative statement as it
   derives the other filings. A new variant of a public enum: code that matches on `Derivation` needs an arm for it.
 
-## 0.11.0 – 2026-11-04
+## [0.11.0] – 2026-11-04
 
 The recapitulative statement.
 
@@ -296,7 +307,7 @@ The recapitulative statement.
 - Library: `EventSet::customer_report`, `CustomerProblem`, `ReportMapping::de_zm_2026`,
   `FilingKind::RecapitulativeStatement`.
 
-## 0.10.0 – 2026-11-04
+## [0.10.0] – 2026-11-04
 
 Short financial years.
 
@@ -309,7 +320,7 @@ Short financial years.
 - Library: `EventSet::financial_year`, `Date::previous`, `PartyProblem::YearChangedWithin`; `EventSet::financial_year_start` and the result on a
   balance sheet follow short years.
 
-## 0.9.0 – 2026-11-04
+## [0.9.0] – 2026-11-04
 
 Reopening a closed period.
 
@@ -322,7 +333,7 @@ Reopening a closed period.
 - Library: `Payload::PeriodReopened`, `EventSet::reopenings`, `ClosingProblem::UnknownClosing`,
   `ClosingProblem::ReopenedTwice`; `EventSet::closed_until` leaves reopened closings out.
 
-## 0.8.0 – 2026-11-04
+## [0.8.0] – 2026-11-04
 
 How the result of a year reaches equity on a balance sheet – without a closing booking.
 
@@ -336,7 +347,7 @@ How the result of a year reaches equity on a balance sheet – without a closing
 - Library: `EventSet::account_report` shows the result on equity; `EventSet::financial_year_start`,
   `Chart::result_accounts`, `Chart::result_for_the_year_v0_1`, `Chart::retained_earnings_v0_1`.
 
-## 0.7.3 – 2026-10-31
+## [0.7.3] – 2026-10-31
 
 No change to the protocol or the library's interface.
 
@@ -346,7 +357,7 @@ No change to the protocol or the library's interface.
 - The documentation at librotenado.dev is built with Jekyll and Just the Docs, as falkOSS projects build theirs;
   the addresses stay, the old introduction and overview forward.
 
-## 0.7.2 – 2026-10-29
+## [0.7.2] – 2026-10-29
 
 No change to the protocol or the library's interface.
 
@@ -355,13 +366,13 @@ No change to the protocol or the library's interface.
 - CI on Linux and macOS, `cargo deny` for advisories, licences and sources; the licence check and the sign-off from
   falkoss/starterpack.
 
-## 0.7.1 – 2026-10-29
+## [0.7.1] – 2026-10-29
 
 - [0007 Filings](spec/0007-filings.md): a report content without any amount leaves `fields` out instead of being
   refused when read – a VAT return with nothing to report is filed all the same. Before, such a filing could be
   written but not read back.
 
-## 0.7.0 – 2026-10-29
+## [0.7.0] – 2026-10-29
 
 The interface between an implementation and the adapters that submit filings to authorities, no longer a proposal.
 
@@ -373,7 +384,7 @@ The interface between an implementation and the adapters that submit filings to 
 - Library: `Submission`, `Filer`, `SubmissionError`, `SubmissionStatus`, `SubmissionState`, `Receipt`,
   `AdapterError`; `Submission::new`, `Submission::check`, `Receipt::original`, `SubmissionStatus::payload`.
 
-## 0.6.0 – 2026-10-29
+## [0.6.0] – 2026-10-29
 
 What books need to be shared between devices and people: the parties they deal with, how invoices are written, and
 invoice numbers no two devices write twice.
@@ -387,7 +398,7 @@ invoice numbers no two devices write twice.
 - Library: `Contact`, `Invoicing`, `Series`, `Payload::InvoicingConfigured`, `Payload::SeriesAssigned`,
   `EventSet::invoicing`, `EventSet::series`, `PartyProblem::SeriesTaken`; `Organisation::contact`, `Person::contact`.
 
-## 0.5.0 – 2026-10-29
+## [0.5.0] – 2026-10-29
 
 End-to-end encryption, so that books travel between devices through relays that cannot read them.
 
@@ -400,7 +411,7 @@ End-to-end encryption, so that books travel between devices through relays that 
   `KeyChange`, `MemberRecord`, `MemberList`, `RecordProblem`, `Envelope`, `EnvelopeContent`, `Bytes`,
   `request_signature`, `verify_request`, `verify`, `Invitation`, `JoinRequest`, `RecoveryCode`, `EncryptionError`.
 
-## 0.4.1 – 2026-10-29
+## [0.4.1] – 2026-10-29
 
 - [0005 Documents](spec/0005-documents.md): a sale under reverse charge to a buyer abroad is a service to another EU
   country (`de-out-eu-service`, § 3a Abs. 2 UStG), no longer a domestic one (`de-out-13b`); `de_tax_code` takes the
@@ -409,7 +420,7 @@ End-to-end encryption, so that books travel between devices through relays that 
   of extension schemas a PDF/A-3 already has, instead of a second list – XMP allows a property only once, and PDF/A
   validators rejected the metadata –, and replaces the document's metadata in place.
 
-## 0.4.0 – 2026-10-29
+## [0.4.0] – 2026-10-29
 
 What the first release of spezado needs: English names of the German report positions, opening balances, and the
 facts that move deadlines – the region whose public holidays apply and the permanent extension of VAT returns.
@@ -421,7 +432,7 @@ facts that move deadlines – the region whose public holidays apply and the per
 - [0008 Parties](spec/0008-parties.md): a configuration names the `region` whose public holidays move the owner's
   deadlines (ISO 3166-2, `Region`), and a VAT scheme whether its deadlines are `extended` for good (§ 46 UStDV).
 
-## 0.3.0 – 2026-10-29
+## [0.3.0] – 2026-10-29
 
 Sets of books as a whole – their identity, transactions shared between them, how each owner keeps its books, closed
 periods –, the review of bookings and reversals as rules of the protocol, every expense account its line of the
@@ -472,7 +483,7 @@ Anlage EÜR 2025 and 2026, and bank statements read from camt.053, MT940 and the
   `PartyProblem::NotConfigured`, `PartyProblem::ConfigurationOfNonOwner`, `BooksProblem`, `TransactionProblem`,
   `ClosingProblem`.
 
-## 0.2.0 – 2026-10-28
+## [0.2.0] – 2026-10-28
 
 German law: e-invoices after EN 16931 in full, the reports and the E-Bilanz, the GoBD export, foreign currency,
 filings, and the standard charts SKR 03 and SKR 04.
@@ -530,7 +541,7 @@ filings, and the standard charts SKR 03 and SKR 04.
   `Filing`, `EventSet::report_content`, `EventSet::filings`, `EventSet::review_filings`; dependencies `roxmltree`,
   `base64`, and `lopdf` for the feature `pdf`.
 
-## 0.1.0 – 2026-10-28
+## [0.1.0] – 2026-10-28
 
 The first draft of the protocol.
 
