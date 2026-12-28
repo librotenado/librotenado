@@ -37,6 +37,15 @@ Dependencies are locked in `Cargo.lock`, each the newest version that is at leas
 --fix` sets back the younger ones); a fix for a security advisory may be younger. `Cargo.toml` keeps ranges, not exact
 versions, so that projects building on the library resolve their own.
 
+The calculators of the documentation are the library as a program, so they bring along the licences of the crates in it:
+`docs/assets/calculator-licenses.txt`, linked from their page and compared in CI. After a change of the dependencies or of
+the toolchain write it again, with [kernoid](https://github.com/kernoid/kernoid) checked out beside this repository
+(at the commit that `.github/workflows/docs.yml` names) and Python 3.11 or later:
+
+```sh
+python3 ../kernoid/scripts/licenses.py --config licenses.toml
+```
+
 ## Releasing
 
 For maintainers. On main, set the version in `Cargo.toml` (and `Cargo.lock`) and write its section in `CHANGELOG.md`,

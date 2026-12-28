@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# The licences of what others made, in the one program this repository gives out: the calculators of the documentation, the
+# library as WebAssembly with the crates it is built of (docs/prepare.sh). The library itself is published as source and
+# carries none of them.
+# Read by kernoid's scripts/licenses.py, which is AGPL and therefore not copied into this repository under MIT: CONTRIBUTING.md
+# says how to run it, and CI compares the file.
+
+targets = ["wasm32-wasip1"]
+# The licences of the repository's own crates; another one is an error.
+ours = ["MIT AND CC-BY-4.0"]
+
+[programs.calculator]
+file = "docs/assets/calculator-licenses.txt"
+crates = [{ manifest = "Cargo.toml", package = "librotenado", default-features = false }]
+works = ["cloudlibc", "musl", "wasi-libc"]
+head = """
+The calculators of librotenado are the library compiled to WebAssembly: MIT, its reference data CC BY 4.0
+(https://github.com/librotenado/librotenado). In them are the works of others below, each with its licence.
+"""
+
+# The C library Rust links in for WebAssembly with WASI, from https://github.com/WebAssembly/wasi-libc; the list the
+# toolchain has of its standard library does not name it.
+[works]
+cloudlibc = { name = "cloudlibc (in wasi-libc)", file = "scripts/licenses/cloudlibc.txt" }
+musl = { name = "musl (in wasi-libc)", file = "scripts/licenses/musl.txt" }
+wasi-libc = { name = "wasi-libc", file = "scripts/licenses/wasi-libc.txt" }

@@ -5,7 +5,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-Nothing changes in the specification.
+## [0.27.0] – 2026-12-28
+
+On kernoid 0.12, and XML read with its reader. Nothing changes in the specification, nor in the bytes and hashes of events.
 
 - Fixed: an invoice with lines nested thousands deep ended the program that read it, for want of stack. XML nested deeper
   than 64 elements is now refused.
@@ -15,6 +17,10 @@ Nothing changes in the specification.
   for what is fixed above. New are limits – an element with more than 256 attributes or a name longer than 1024 bytes is
   refused – and the wording in `TranslationError::Xml` and `ReadError::Encoding`.
 - Library: `serde` 1.0.230, as 1.0.229 was yanked.
+- Library: `kernoid-core`, `kernoid-codec` and `kernoid-markup` 0.12. What `librotenado` hands on from `kernoid-core` keeps
+  its path and is as before, but to Rust it is another type than that of 0.11: a program that names kernoid's crates itself
+  raises them together with this version.
+- Documentation: the calculators name the licences of what is in them.
 
 ## [0.26.0] – 2026-12-26
 

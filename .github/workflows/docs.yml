@@ -31,6 +31,16 @@ jobs:
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@2201cc584a476d1b508be977bbe4b7d1c7a52e9c # v2.9.3
       - run: cargo run --locked --example quickstart
+      # What the calculators bring along of others' (licenses.toml), collected by kernoid's script, which is AGPL and stays there.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kernoid/kernoid
+          ref: fab102f6d34c44a0d7ff420ecf089a509394f7e7 # v0.12.0
+          path: .kernoid
+          sparse-checkout: scripts
+          persist-credentials: false
+      - name: The licences the calculators bring along are current
+        run: python3 .kernoid/scripts/licenses.py --config licenses.toml --check
       - run: docs/prepare.sh
       - if: github.event_name != 'pull_request'
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

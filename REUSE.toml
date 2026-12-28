@@ -67,3 +67,11 @@ path = "crates/librotenado/tests/data/payroll/**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "falkOSS – Falcon Lake Open Source Software gUG (haftungsbeschränkt) i. G. and the librotenado contributors"
 SPDX-License-Identifier = "MIT"
+
+# The licences the calculators bring along, collected by kernoid's scripts/licenses.py after licenses.toml, and those taken by
+# hand: the texts of their authors.
+[[annotations]]
+path = ["docs/assets/calculator-licenses.txt", "scripts/licenses/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "The authors named in the texts"
+SPDX-License-Identifier = "MIT"

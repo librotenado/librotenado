@@ -14,6 +14,8 @@ anywhere. Amounts in euros; fields left empty count as zero.
 Every result is a **draft** until tax advisers have reviewed the rules. A result that does not hold is a finding:
 please report it with the case ([issues](https://github.com/librotenado/librotenado/issues)).
 
+What they are built of is the work of others, too: [their licences]({{ '/assets/calculator-licenses.txt' | relative_url }}).
+
 <div data-calculator-module="{{ '/assets/calculator.wasm' | relative_url }}"></div>
 
 ## Payslip of a month
