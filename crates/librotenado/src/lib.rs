@@ -53,6 +53,8 @@ pub(crate) fn non_empty<'de, D: serde::Deserializer<'de>, T: serde::Deserialize<
 pub(crate) use kernoid_core::{is_uuid, safe_u64};
 
 mod asset;
+#[cfg(feature = "pdf")]
+mod attached;
 mod balance;
 pub mod bank_csv;
 mod booking;

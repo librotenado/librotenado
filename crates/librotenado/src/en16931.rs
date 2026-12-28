@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 
 use kernoid_codec::base64::STANDARD as BASE64;
 
+#[cfg(feature = "pdf")]
+use crate::attached;
 use crate::{
     AllowanceCharge, Classification, ContentHash, Country, CreditTransfer, Currency, CurrencyTable, Date, Decimal,
     Delivery, DirectDebit, DocumentKind, Endpoint, Identifier, InvoiceContact, InvoiceData, InvoiceLine, InvoiceNote,
@@ -66,8 +68,15 @@ pub enum TranslationError {
 
 type Result<T> = std::result::Result<T, TranslationError>;
 
+/// The most tags an invoice may have, opening and closing: each element takes a hundred times the memory of its text. An
+/// invoice of ten thousand lines has about a million.
+const MAX_TAGS: usize = 2_000_000;
+
 /// Translates an electronic invoice in UBL or CII.
 pub fn read(xml: &[u8], currencies: &CurrencyTable) -> Result<TranslatedInvoice> {
+    if xml.iter().filter(|byte| **byte == b'<').count() > MAX_TAGS {
+        return Err(TranslationError::Xml(format!("more than {MAX_TAGS} tags")));
+    }
     let text = std::str::from_utf8(xml).map_err(|e| TranslationError::Xml(e.to_string()))?;
     let root = &xml::parse(text).map_err(|e| TranslationError::Xml(e.to_string()))?;
     match (root.namespace.as_str(), root.name.as_str()) {
@@ -78,24 +87,49 @@ pub fn read(xml: &[u8], currencies: &CurrencyTable) -> Result<TranslatedInvoice>
     }
 }
 
+/// The most the attached files of a PDF may unpack to together, until one of them is an invoice.
+#[cfg(feature = "pdf")]
+const MAX_ATTACHED: usize = 4 * attached::MAX_FILE;
+/// Attached files larger than this in the PDF itself, packed as they are, are looked at last: 1 MiB.
+#[cfg(feature = "pdf")]
+const LARGE: usize = 1 << 20;
+
 /// Translates the invoice embedded in a PDF – ZUGFeRD, Factur-X: the attached file of an EN 16931 syntax.
+///
+/// The PDF may come from anyone: nothing of it is unpacked but the attached files, each up to 16 MiB and all that are
+/// looked at up to 64 MiB. An encrypted PDF is not read; PDF/A-3, which both prescribe, allows no encryption.
 #[cfg(feature = "pdf")]
 pub fn read_pdf(pdf: &[u8], currencies: &CurrencyTable) -> Result<TranslatedInvoice> {
-    let file = lopdf::Document::load_mem(pdf).map_err(|e| TranslationError::Pdf(e.to_string()))?;
+    let contains = |what: &[u8]| pdf.windows(what.len()).any(|w| w == what);
+    if !contains(b"%PDF-") {
+        return Err(TranslationError::Pdf("not a PDF".into()));
+    }
+    let mut files = attached::attached(pdf);
+    // What is large as it stands is rather a drawing or a list than the invoice: it comes last, and takes nothing from it.
+    files.sort_by_key(|file| file.packed.len() > LARGE);
+    let mut left = MAX_ATTACHED;
     let mut last = TranslationError::Pdf("no attached file".into());
-    for object in file.objects.values() {
-        let Ok(stream) = object.as_stream() else { continue };
-        let is_embedded = stream.dict.get(b"Type").and_then(|t| t.as_name()).is_ok_and(|n| n == b"EmbeddedFile");
-        if !is_embedded {
-            continue;
+    for file in files {
+        let limit = left.min(attached::MAX_FILE);
+        if limit == 0 {
+            break;
         }
-        let content = stream.decompressed_content().unwrap_or_else(|_| stream.content.clone());
-        match read(&content, currencies) {
-            Ok(invoice) => return Ok(invoice),
-            Err(error) => last = error,
+        match file.unpack(limit) {
+            Ok(content) => {
+                left -= content.len();
+                match read(&content, currencies) {
+                    Ok(invoice) => return Ok(invoice),
+                    Err(error) => last = error,
+                }
+            }
+            Err(error) => {
+                // Unpacked up to the limit, for nothing.
+                left -= limit;
+                last = TranslationError::Pdf(error);
+            }
         }
     }
-    Err(last)
+    Err(if contains(b"/Encrypt") { TranslationError::Pdf("it is encrypted".into()) } else { last })
 }
 
 fn required(node: Node, path: &[&str], term: &'static str) -> Result<String> {
@@ -2231,7 +2265,8 @@ pub fn write_cii(invoice: &TranslatedInvoice, currencies: &CurrencyTable) -> std
 /// Attaches an invoice in CII to a PDF, as ZUGFeRD and Factur-X carry it: an embedded file `xrechnung.xml`
 /// (profile XRECHNUNG) related to the document as its alternative, listed in the catalogue's associated files and
 /// embedded files, and described in the document's XMP metadata. The PDF must already be a PDF/A-3 – its fonts,
-/// colours and output intent are the caller's; this adds the invoice to it.
+/// colours and output intent are the caller's; this adds the invoice to it. The PDF is one's own: it is read whole and
+/// without limits, unlike in [`read_pdf`].
 #[cfg(feature = "pdf")]
 pub fn attach_to_pdf(pdf: &[u8], cii: &str) -> std::result::Result<Vec<u8>, TranslationError> {
     use lopdf::{Dictionary, Object, Stream, StringFormat, dictionary};

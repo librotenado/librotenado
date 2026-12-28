@@ -5,6 +5,17 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.27.1] – 2026-12-28
+
+Security: whoever reads invoices from others with the library updates. Nothing changes in the specification.
+
+- Fixed: `en16931::read_pdf` (feature `pdf`) unpacked what is in a PDF without limits, so that a small file made for it
+  could take all memory and end the program that read it. All versions since 0.2.0 are affected. The attached files are now
+  found without unpacking anything else, each may have at most 16 MiB and those looked at 64 MiB together.
+- An encrypted PDF is no longer read, not even one without a password. PDF/A-3, which ZUGFeRD and Factur-X prescribe,
+  allows no encryption.
+- Fixed: `en16931::read` refuses XML with more than two million tags. An invoice of ten thousand lines has about a million.
+
 ## [0.27.0] – 2026-12-28
 
 On kernoid 0.12, and XML read with its reader. Nothing changes in the specification, nor in the bytes and hashes of events.
