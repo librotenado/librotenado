@@ -10,10 +10,10 @@
 **An open protocol for accounting data in Europe** – one model for bookings, receipts, invoices, reports and
 filings that the existing European formats translate into and out of.
 
-> **Status:** version 0.10, a draft: base types, events and synchronisation, the canonical encoding, the harmonised
+> **Status:** a draft ([what changed](CHANGELOG.md)): base types, events and synchronisation, the canonical encoding, the harmonised
 > chart of accounts with the French PCG and the German SKR 03 and SKR 04, documents and e-invoices after EN 16931,
 > bank statements, parties, reports – HGB, VAT return, Anlage EÜR, E-Bilanz –, filings with
-> the interface to adapters, and the GoBD export are specified and implemented. Everything may change before 1.0.
+> the interface to adapters, the GoBD export, fixed assets, taxes on profit and payroll are specified and implemented. Everything may change before 1.0.
 > The first implementation is [spezado](https://github.com/spezado/spezado). The reasoning is in the
 > [whitepaper](https://github.com/librotenado/whitepaper); the documentation is at
 > [librotenado.dev](https://librotenado.dev).
