@@ -15,6 +15,7 @@ order is not a promise. The open points of each part are at its end.
 | **Review of the German mappings** | charts, reports and tax codes checked by tax advisers – before the first stable release. |
 | **An adapter for Germany** | filings submitted through ELSTER ([0007](https://librotenado.dev/spec/0007-filings.html)). OPEN: the conditions for using ERiC with free software. |
 | **Foreign currencies** | revaluation at the end of a period. |
+| **One person, several businesses** | one VAT return across several owners of the books: in Germany everything a person does in business is one enterprise ([§ 2 (1) UStG](https://www.gesetze-im-internet.de/ustg_1980/__2.html)), while each business has a result of its own. Today a report covers one owner ([0009](https://librotenado.dev/spec/0009-reports.html)). OPEN: how supplies between the businesses of one person are recorded. |
 | **SAF-T** | a translation with its test suite. |
 | **National e-invoicing systems** | SdI, KSeF, VERI\*FACTU and the French system. |
 | **More countries** | Austria and Switzerland first, then others. |
@@ -33,7 +34,7 @@ A first list, from the pages of the authorities, retrieved on 2026-12-29 and 202
 | Italy | e-invoices between residents since 1 January 2019 | [Agenzia delle Entrate](https://www.agenziaentrate.gov.it/portale/web/guest/aree-tematiche/fatturazione-elettronica/guida-fatturazione-elettronica/la-fattura-elettronica) |
 | Norway | SAF-T Financial for periods from 1 January 2020, handed over in an audit | [Skatteetaten](https://www.skatteetaten.no/en/business-and-organisation/start-and-run/best-practices-accounting-and-cash-register-systems/saf-t-financial/) |
 | Poland | KSeF: receiving from 1 February 2026; issuing from then with sales above 200 million zloty in 2024, from 1 April 2026 for others, with exceptions until the end of 2026 | [Ministry of Finance](https://ksef.podatki.gov.pl/informacje-ogolne-ksef-20/zakres-obowiazkowego-ksef/) |
-| Spain | VERI\*FACTU: chained records of invoices. OPEN: from when; the date of the regulation, 1 July 2025, has been changed since | [Real Decreto 1007/2023](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2023-24840) |
+| Spain | VERI\*FACTU: chained records of invoices; from 1 January 2027 for those subject to corporation tax, from 1 July 2027 for all others in its scope (page of 30 April 2026) | [Agencia Tributaria](https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/folleto-actividades-economicas/5-impuesto-sobre-valor-anadido/5_12-veri-factu.html), [Real Decreto 1007/2023](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2023-24840) |
 
 France's chart of accounts binds in this way: an entity draws up its own in conformity with that of article 1121-1, whose
 accounts in italics are optional, and may subdivide accounts as needed (articles 1011-5 and 1131-1 of the

@@ -16,7 +16,8 @@ This is the documentation of version 0.27, a draft. Everything may change before
 
 - **One harmonised model.** Accounts, bookings, currencies, documents and filings are designed once. EN 16931 and
   Peppol, national e-invoicing systems, SAF-T, ISO 20022 (camt), XBRL and national charts of accounts become
-  translations of it – unambiguous, reversible, versioned and tested per country.
+  translations of it – unambiguous, reversible where the format allows it, versioned and tested per country. What is
+  lost where it does not is named.
 - **The model grows, translations do not bend.** Where a country distinguishes more finely, the model is extended.
 - **Originals stay.** A translated document never replaces the original; the original remains the receipt.
 - **Made for synchronisation.** A set of books is a growing set of immutable events. Devices exchange events and merge

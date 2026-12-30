@@ -23,7 +23,8 @@ filings that the existing European formats translate into and out of.
 - **One harmonised model** – accounts, bookings, currencies, receipts, invoices, reports and filings, designed once
   and well, instead of one format per country.
 - **Compatible with what exists** – EN 16931 and Peppol, national e-invoicing systems, SAF-T, ISO 20022 (camt), XBRL
-  and national charts of accounts are translations of this model, unambiguous and reversible.
+  and national charts of accounts are translations of this model: unambiguous, reversible where the format allows it,
+  and open about what is lost where it does not.
 - **Made for synchronisation** – an event model that any end-to-end encrypted carrier can move, so that apps, relays and servers of any
   vendor can exchange books.
 - **Open for everyone** – the specification may be used and implemented by anyone, including commercial vendors.
