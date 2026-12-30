@@ -31,6 +31,7 @@ This is the documentation of version 0.27, a draft. Everything may change before
 | understand why the protocol exists | the [whitepaper](https://github.com/librotenado/whitepaper) |
 | know what an implementation must do | the [specification](spec/README.md), starting with [0001](spec/0001-base-types.md) and [0002](spec/0002-events.md) |
 | build on the Rust library | [Getting started](library.md) and the [API documentation](api/librotenado/index.html) |
+| know why it is built this way, and what comes next | [Design decisions](design.md) and [What is planned](roadmap.md) |
 | contribute | [CONTRIBUTING.md](https://github.com/librotenado/librotenado/blob/main/CONTRIBUTING.md) |
 
 The specification uses the key words MUST, SHOULD and MAY as defined in RFC 2119 and RFC 8174. Statements that are not

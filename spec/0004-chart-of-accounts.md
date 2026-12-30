@@ -89,7 +89,7 @@ A translation is an object of type `chart_translation`:
 Which national chart an owner works with is part of its configuration (`chart`, part 0008). An account opened for a
 bank account carries the attribute `iban`, its IBAN, by which bank statements find it (part 0005). Translations are
 versioned together with the national chart and tested with published cases per country (OPEN:
-which charts may be published, see the whitepaper).
+which charts may be published).
 
 ## The chart of version 0.1
 

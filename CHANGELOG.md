@@ -5,6 +5,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Documentation: [Design decisions](https://librotenado.dev/design.html) and
+  [What is planned](https://librotenado.dev/roadmap.html), taken over from the whitepaper and brought up to date.
+
 ## [0.27.1] – 2026-12-28
 
 Security: whoever reads invoices from others with the library updates. Nothing changes in the specification.

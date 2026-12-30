@@ -368,4 +368,5 @@ header is MT940, anything else is read as CSV.
   may be quoted in a specification under CC BY; this part names their identifiers only.
 - Whether the names of formats should be the identifiers the standards define (e.g. the specification identifier of
   EN 16931 and its CIUS such as XRechnung) instead of names of our own.
-- Which rules require keeping the structured part of an e-invoice as received (see the whitepaper).
+- Which rules outside Germany require keeping the structured part of an e-invoice as received; for Germany see part
+  0010.
