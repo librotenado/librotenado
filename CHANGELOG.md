@@ -5,6 +5,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.28.0] – 2026-12-31
+
+On kernoid 0.13. Nothing changes in the specification, nor in the bytes and hashes of events.
+
+- Library: `kernoid-core`, `kernoid-codec` and `kernoid-markup` 0.13.2, whose code is that of 0.12. What `librotenado` hands
+  on from `kernoid-core` keeps its path and is as before, but to Rust it is another type than that of 0.12: a program that
+  names kernoid's crates itself raises them together with this version.
 - Documentation: [Design decisions](https://librotenado.dev/design.html) and
   [What is planned](https://librotenado.dev/roadmap.html), taken over from the whitepaper and brought up to date.
 
