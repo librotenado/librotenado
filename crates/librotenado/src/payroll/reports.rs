@@ -52,9 +52,10 @@ impl EventSet {
         fields
     }
 
-    /// The Lohnsteuerbescheinigung of an employment for a calendar year (§ 41b EStG; the form of 2026, BMF letter of
-    /// 29 August 2025): its numbered lines from the payslips for periods ending in the year, in cents. `None` for an
-    /// employment taxed at a flat rate, which has none (§ 41b Abs. 6 EStG), or without payslips in the year.
+    /// The Lohnsteuerbescheinigung of an employment for a calendar year (§ 41b EStG; the forms of 2026, BMF letter of
+    /// 29 August 2025, and of 2027, of 13 August 2026, which adds line 16c): its numbered lines from the payslips for
+    /// periods ending in the year, in cents. `None` for an employment taxed at a flat rate, which has none (§ 41b
+    /// Abs. 6 EStG), or without payslips in the year.
     pub fn wage_tax_certificate(
         &self,
         employment: &super::EmploymentId,
@@ -82,11 +83,15 @@ impl EventSet {
             };
             use super::PayItemKind::{Compensation, InKind, OneOff, Pension, Wage};
             let mut add = |line: &'static str, units: i128| *lines.entry(line).or_insert(0) += units;
-            // 3: wages with benefits in kind, without those of line 10; 10: compensation (§ 34 EStG).
+            // 3: wages with benefits in kind, pensions and compensation; 10: the compensation in it (§ 34 EStG).
             // Wages free of tax as Aktivrente are not part of it.
-            add("3", items(&[Wage, InKind, OneOff, Pension]) - figure("active_pension_free"));
+            add("3", items(&[Wage, InKind, OneOff, Pension, Compensation]) - figure("active_pension_free"));
             // 8: pensions, contained in 3.
             add("8", items(&[Pension]));
+            // 16c: the wages free of tax as Aktivrente (§ 3 Nr. 21 EStG), on the form from 2027.
+            if year >= 2027 {
+                add("16c", figure("active_pension_free"));
+            }
             add("10", items(&[Compensation]));
             add("4", figure("wage_tax"));
             add("5", figure("solidarity"));

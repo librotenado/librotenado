@@ -6,11 +6,12 @@ use std::collections::BTreeMap;
 
 use crate::{Currency, Date, Decimal, EventSet, Money};
 
-use super::social::{self, Month};
+use super::social::{self, Kind, Month};
 use super::{EmploymentId, HealthCover, PayItem, PayItemKind, PayPeriod, WageTaxError, WageTaxFacts, Wages, wage_tax};
 
-/// Why the figures of a payslip cannot be computed.
+/// Why the figures of a payslip cannot be computed. More reasons may be added.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
 pub enum PayrollError {
     /// The employment is not described on the last day of the period.
     #[error("employment {0} is not described for the period")]
@@ -21,6 +22,15 @@ pub enum PayrollError {
     /// A year whose values this version does not have.
     #[error("no rules of payroll for the year {0}")]
     Year(u16),
+    /// A year some of whose values are not published, or not known to this version: their keys in `LawValues::de`. The
+    /// values of the year before are not taken instead.
+    #[error("no payslip for {year} yet: this version does not have {} of that year", missing.join(", "))]
+    Values {
+        /// The year.
+        year: u16,
+        /// The keys of the values that are missing.
+        missing: Vec<&'static str>,
+    },
     /// A period that ends before it begins or spans two calendar months.
     #[error("a period of a payslip lies within one calendar month")]
     Period,
@@ -176,7 +186,6 @@ impl EventSet {
             return Err(PayrollError::Period);
         }
         let year = to.year();
-        let rules = social::year(year).ok_or(PayrollError::Year(year))?;
         let s = sums(items)?;
         let (days, whole) = days(from, to);
 
@@ -191,6 +200,8 @@ impl EventSet {
         let minor = insurance.person_group == "109";
         let trainee = insurance.person_group == "121";
         let short_term = insurance.person_group == "110";
+        let kind = if minor || short_term { Kind::Minor { household: insurance.household } } else { Kind::Insured };
+        let rules = social::year(year, kind)?;
         let current = s.wage + s.in_kind;
         let facts = |insurance: &super::GermanInsurance, groups: [u8; 4]| Month {
             groups,
@@ -237,7 +248,7 @@ impl EventSet {
                 Some(from),
             )?;
             if exceeds && previous.days_before > 0 {
-                let earlier = social::year(year - 1).ok_or(PayrollError::Year(year - 1))?;
+                let earlier = social::year(year - 1, Kind::Insured)?;
                 let then = self.employment(employment, last).and_then(|e| e.de).map(|de| de.insurance);
                 let then = then.as_ref().unwrap_or(insurance);
                 let then_groups = group_digits(&then.contribution_group)?;
@@ -780,6 +791,24 @@ pub(crate) mod tests {
         assert!(set.review_payroll().iter().any(|p| matches!(p, crate::payroll::PayrollProblem::Correction { .. })));
     }
 
+    /// Line 3 of the certificate holds the compensation that line 10 names on its own (the forms of 2026 and 2027:
+    /// "in 3. enthalten").
+    #[test]
+    fn the_certificate_counts_compensation_in_line_3() {
+        let mut set = employer();
+        for (id, from, to) in [
+            ("01a18406-0000-7000-8000-0000000000e1", "2026-12-01", "2026-12-31"),
+            ("01a18406-0000-7000-8000-0000000000e2", "2027-01-01", "2027-01-31"),
+        ] {
+            let items = vec![item(PayItemKind::Wage, 300_000), item(PayItemKind::Compensation, 1_000_000)];
+            record(&mut set, id, from, to, items, None);
+        }
+        for year in [2026, 2027] {
+            let lines = set.wage_tax_certificate(&employment_id(), year).unwrap();
+            assert_eq!((lines["3"], lines["10"]), (1_300_000, 1_000_000), "{year}");
+        }
+    }
+
     /// A pension paid by the employer bears less wage tax than wages of the same amount (the allowance for pensions)
     /// and no contributions.
     #[test]
@@ -849,5 +878,50 @@ pub(crate) mod tests {
         let tax = wage_tax(2026, PayPeriod::Month, &Wages { current: 50_000, ..Wages::default() }, &facts).unwrap();
         assert_eq!(get(&f, "wage_tax"), tax.tax);
         assert_eq!(get(&f, "health_base"), 250_000);
+        // The certificate has a line for them from 2027.
+        for (id, from, to) in [
+            ("01a18406-0000-7000-8000-0000000000d1", "2026-06-01", "2026-06-30"),
+            ("01a18406-0000-7000-8000-0000000000d2", "2027-01-01", "2027-01-31"),
+        ] {
+            record(&mut set, id, from, to, vec![item(PayItemKind::Wage, 250_000)], None);
+        }
+        let line = |year| {
+            let lines = set.wage_tax_certificate(&employment_id(), year).unwrap();
+            (lines["3"], lines.get("16c").copied())
+        };
+        assert_eq!((line(2026), line(2027)), ((50_000, None), (50_000, Some(200_000))));
+    }
+
+    /// The turn of the year: December 2026 by the values of 2026, January 2027 by those of 2027, its wage tax by the
+    /// PAP of 2026 until the BMF publishes that of 2027.
+    #[test]
+    fn the_turn_of_the_year_2027() {
+        let set = employer();
+        let wage = [item(PayItemKind::Wage, 400_000)];
+        let of = |from: &str, to: &str| {
+            set.payslip_figures(&employment_id(), from.parse().unwrap(), to.parse().unwrap(), &wage)
+        };
+        let december = of("2026-12-01", "2026-12-31").unwrap();
+        let january = of("2027-01-01", "2027-01-31").unwrap();
+        assert_eq!((get(&december, "u3"), get(&january, "u3")), (600, 480));
+        // Care without children: 2.4 % and 2.7 % of 4,000.
+        assert_eq!((get(&december, "care_employee"), get(&january, "care_employee")), (9_600, 10_800));
+        assert_eq!(get(&december, "wage_tax"), get(&january, "wage_tax"));
+        assert_eq!([2025, 2026, 2027, 2028].map(crate::payroll::wage_tax_is_provisional), [false, false, true, false]);
+        assert_eq!(of("2028-01-01", "2028-01-31"), Err(PayrollError::Year(2028)));
+    }
+
+    /// A minor employment in 2027 waits for the levies of the Minijob-Zentrale; the message names them.
+    #[test]
+    fn a_minor_employment_of_2027_names_what_is_missing() {
+        let mut set = employer();
+        add(&mut set, Payload::EmploymentDescribed { employment: Box::new(employment("6100", "109")) });
+        let wage = [item(PayItemKind::Wage, 50_000)];
+        let january = ("2027-01-01".parse().unwrap(), "2027-01-31".parse().unwrap());
+        let refused = set.payslip_figures(&employment_id(), january.0, january.1, &wage).unwrap_err();
+        assert_eq!(
+            refused.to_string(),
+            "no payslip for 2027 yet: this version does not have sv.minor_u1, sv.minor_u2 of that year"
+        );
     }
 }

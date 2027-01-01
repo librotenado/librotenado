@@ -22,6 +22,15 @@
    "status": "draft"
   },
   {
+   "key": "sv.health_ceiling",
+   "from": "2027-01-01",
+   "value": "76500",
+   "unit": "EUR/year",
+   "law": "SVRechGrV 2027 of 18 December 2026 (BGBl. 2026 I Nr. 387)",
+   "url": "https://www.recht.bund.de/bgbl/1/2026/387/VO.html",
+   "status": "draft"
+  },
+  {
    "key": "sv.pension_ceiling",
    "from": "2025-01-01",
    "value": "96600",
@@ -37,6 +46,15 @@
    "unit": "EUR/year",
    "law": "SVBezGrV 2026 § 4 Abs. 1 Nr. 1",
    "url": "https://www.gesetze-im-internet.de/svbezgrv_2026/BJNR1160A0025.html",
+   "status": "draft"
+  },
+  {
+   "key": "sv.pension_ceiling",
+   "from": "2027-01-01",
+   "value": "106200",
+   "unit": "EUR/year",
+   "law": "SVRechGrV 2027 of 18 December 2026 (BGBl. 2026 I Nr. 387)",
+   "url": "https://www.recht.bund.de/bgbl/1/2026/387/VO.html",
    "status": "draft"
   },
   {
@@ -67,6 +85,15 @@
    "status": "draft"
   },
   {
+   "key": "sv.average_additional",
+   "from": "2027-01-01",
+   "value": "2.9",
+   "unit": "percent",
+   "law": "§ 242a SGB V; BMG of 28 October 2026, BAnz AT 30.10.2026 B5",
+   "url": "https://www.bundesanzeiger.de/pub/de/amtlicher-teil",
+   "status": "draft"
+  },
+  {
    "key": "sv.care",
    "from": "2025-01-01",
    "value": "3.6",
@@ -81,6 +108,15 @@
    "value": "0.6",
    "unit": "percent",
    "law": "§ 55 Abs. 3 Satz 1 SGB XI",
+   "url": "https://www.gesetze-im-internet.de/sgb_11/__55.html",
+   "status": "draft"
+  },
+  {
+   "key": "sv.care_childless",
+   "from": "2027-01-01",
+   "value": "0.9",
+   "unit": "percent",
+   "law": "§ 55 Abs. 3 Satz 1 SGB XI as in force from 2027 (BGBl. 2026 I Nr. 438)",
    "url": "https://www.gesetze-im-internet.de/sgb_11/__55.html",
    "status": "draft"
   },
@@ -112,6 +148,24 @@
    "status": "draft"
   },
   {
+   "key": "sv.pension",
+   "from": "2026-01-01",
+   "value": "18.6",
+   "unit": "percent",
+   "law": "RVBeitrSBek 2026",
+   "url": "https://www.gesetze-im-internet.de/rvbeitrsbek_2026/BJNR1230A0025.html",
+   "status": "draft"
+  },
+  {
+   "key": "sv.pension",
+   "from": "2027-01-01",
+   "value": "18.6",
+   "unit": "percent",
+   "law": "BMAS of 8 December 2026 on the rates of the pension insurance in 2027 (BGBl. 2026 I Nr. 375)",
+   "url": "https://www.recht.bund.de/bgbl/1/2026/375/VO.html",
+   "status": "draft"
+  },
+  {
    "key": "sv.unemployment",
    "from": "2025-01-01",
    "value": "2.6",
@@ -130,6 +184,33 @@
    "status": "draft"
   },
   {
+   "key": "sv.insolvency",
+   "from": "2026-01-01",
+   "value": "0.15",
+   "unit": "percent",
+   "law": "§ 360 SGB III; no other rate was set for 2026 (§ 361 SGB III)",
+   "url": "https://www.gesetze-im-internet.de/sgb_3/__360.html",
+   "status": "draft"
+  },
+  {
+   "key": "sv.insolvency",
+   "from": "2027-01-01",
+   "value": "0.12",
+   "unit": "percent",
+   "law": "§ 360 SGB III as in force from 2027 (BGBl. 2026 I Nr. 411)",
+   "url": "https://www.recht.bund.de/bgbl/1/2026/411/VO.html",
+   "status": "draft"
+  },
+  {
+   "key": "sv.insolvency",
+   "from": "2028-01-01",
+   "value": "0.15",
+   "unit": "percent",
+   "law": "§ 360 SGB III as in force from 2028 (Art. 2 Nr. 1b, BGBl. 2026 I Nr. 411)",
+   "url": "https://www.recht.bund.de/bgbl/1/2026/411/VO.html",
+   "status": "draft"
+  },
+  {
    "key": "sv.trainee_limit",
    "from": "2025-01-01",
    "value": "325",
@@ -145,6 +226,15 @@
    "unit": "EUR/month",
    "law": "§ 226 Abs. 2 SGB V; § 1 SVBezGrV 2026 (1/20 of 3,955)",
    "url": "https://www.gesetze-im-internet.de/sgb_5/__226.html",
+   "status": "draft"
+  },
+  {
+   "key": "sv.pension_threshold",
+   "from": "2027-01-01",
+   "value": "206.5",
+   "unit": "EUR/month",
+   "law": "§ 226 Abs. 2 SGB V; SVRechGrV 2027 (1/20 of 4,130)",
+   "url": "https://www.recht.bund.de/bgbl/1/2026/387/VO.html",
    "status": "draft"
   },
   {
@@ -184,6 +274,15 @@
    "status": "draft"
   },
   {
+   "key": "sv.minor_health",
+   "from": "2027-01-01",
+   "value": "17.5",
+   "unit": "percent",
+   "law": "§ 249b SGB V as in force from 2027 (BGBl. 2026 I Nr. 228): the rates of §§ 241 and 242a SGB V, 14.6 + 2.9",
+   "url": "https://www.gesetze-im-internet.de/sgb_5/__249b.html",
+   "status": "draft"
+  },
+  {
    "key": "sv.minor_pension",
    "from": "2025-01-01",
    "value": "15",
@@ -213,6 +312,15 @@
   {
    "key": "sv.minor_u2",
    "from": "2025-01-01",
+   "value": "0.22",
+   "unit": "percent",
+   "law": "Minijob-Zentrale",
+   "url": "https://www.minijob-zentrale.de/DE/fuer-gewerbetreibende/abgaben-und-steuern",
+   "status": "draft"
+  },
+  {
+   "key": "sv.minor_u2",
+   "from": "2026-01-01",
    "value": "0.22",
    "unit": "percent",
    "law": "Minijob-Zentrale",
@@ -256,6 +364,15 @@
    "status": "draft"
   },
   {
+   "key": "sv.household_accident",
+   "from": "2026-01-01",
+   "value": "1.6",
+   "unit": "percent",
+   "law": "Minijob-Zentrale",
+   "url": "https://www.minijob-zentrale.de/DE/fuer-haushalte/abgaben-und-fristen",
+   "status": "draft"
+  },
+  {
    "key": "sv.transition_limit",
    "from": "2025-01-01",
    "value": "2000",
@@ -281,6 +398,15 @@
    "law": "§ 20 Abs. 2a SGB IV; BAnz AT 18.12.2025 B5 (as the insurers publish it)",
    "url": "https://www.gesetze-im-internet.de/sgb_4/__20.html",
    "status": "draft (as the insurers publish it)"
+  },
+  {
+   "key": "sv.factor_f",
+   "from": "2027-01-01",
+   "value": "0.7683",
+   "unit": "factor",
+   "law": "§ 20 Abs. 2a SGB IV; BMAS of 22 December 2026, BAnz AT 31.12.2026 B3, which corrects BAnz AT 21.12.2026 B5",
+   "url": "https://www.bundesanzeiger.de/pub/de/amtlicher-teil",
+   "status": "draft"
   },
   {
    "key": "lst.active_pension",
@@ -793,6 +919,24 @@
    "unit": "percent",
    "law": "§ 10a GewStG",
    "url": "https://www.gesetze-im-internet.de/gewstg/__10a.html",
+   "status": "draft"
+  },
+  {
+   "key": "gewst.multiplier_minimum",
+   "from": "2025-01-01",
+   "value": "200",
+   "unit": "percent",
+   "law": "§ 16 Abs. 4 Satz 2 GewStG as in force until 2026",
+   "url": "https://www.gesetze-im-internet.de/gewstg/__16.html",
+   "status": "draft"
+  },
+  {
+   "key": "gewst.multiplier_minimum",
+   "from": "2027-01-01",
+   "value": "280",
+   "unit": "percent",
+   "law": "§ 16 Abs. 4 Satz 2, § 36 Abs. 5b GewStG (BGBl. 2026 I Nr. 197)",
+   "url": "https://www.gesetze-im-internet.de/gewstg/__16.html",
    "status": "draft"
   },
   {

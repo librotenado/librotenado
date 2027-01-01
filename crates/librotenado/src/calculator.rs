@@ -256,7 +256,11 @@ fn payslip(case: &Value) -> Result<Value, Failure> {
     Ok(json!({
         "figures": named(fields, "payroll", &order),
         "steps": steps.iter().map(|s| json!({ "name": s.name, "label": s.description, "value": s.value })).collect::<Vec<_>>(),
-        "steps_title": format!("Programmablaufplan {year} des BMF"),
+        "steps_title": if crate::payroll::wage_tax_is_provisional(year) {
+            format!("Programmablaufplan {} des BMF, vorläufig auch für {year}", year - 1)
+        } else {
+            format!("Programmablaufplan {year} des BMF")
+        },
     }))
 }
 

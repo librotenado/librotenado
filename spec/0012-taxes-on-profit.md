@@ -76,6 +76,12 @@ For an owner with a `trade_tax_multiplier` (part 0008), from the profit before l
    associations and like bodies, none for corporations; times 3.5 %, the base amount
    ([§ 11](https://www.gesetze-im-internet.de/gewstg/__11.html)); times the multiplier, the trade tax.
 
+The multiplier is at least 200 %, from the year 2027 at least 280 %, also where a municipality sets less
+([§ 16 Abs. 4 Satz 2, § 36 Abs. 5b GewStG](https://www.gesetze-im-internet.de/gewstg/__16.html) as amended by the law of
+29 June 2026, BGBl. 2026 I Nr. 197; `gewst.multiplier_minimum` of the values of the law). The year is the one the
+financial year ends in (§ 10 Abs. 2 GewStG). An implementation MUST refuse a smaller multiplier for the year rather than
+compute with it or raise it silently.
+
 ## Income tax
 
 A person running a business pays income tax on its profit together with all other income. The books give the
@@ -86,15 +92,16 @@ special expenses, extraordinary burdens, allowances –, losses carried forward,
 1. **Taxable income:** profit and other income, less losses carried forward – up to 1 million euros, 2 million for
    spouses, in full, above it up to 70 % of the rest (§ 10d Abs. 2 EStG) –, less the deductions; rounded down to
    full euros.
-2. **The tariff** of 2026 ([§ 32a Abs. 1 EStG](https://www.gesetze-im-internet.de/estg/__32a.html)): none up to
-   12,348 euros; (914.51 · y + 1,400) · y up to 17,799 euros, y a ten-thousandth of what exceeds 12,348; (173.10 · z
-   + 2,397) · z + 1,034.87 up to 69,878 euros, z a ten-thousandth of what exceeds 17,799; 0.42 · x − 11,135.63 up to
-   277,825 euros; 0.45 · x − 19,470.38 above; rounded down to full euros. Spouses pay twice the tax on half their
-   income (Abs. 5). The tariff of 2025 – basic allowance 12,096 euros, zones to 17,443, 68,480 and 277,825 euros,
-   (932.30 · y + 1,400) · y, (176.64 · z + 2,397) · z + 1,015.13, 0.42 · x − 10,911.92, 0.45 · x − 19,246.67 – is that of
-   the Programmablaufplan 2025 of the BMF; its children's allowances 9,600 euros and the exemption limit of the
-   solidarity surcharge 19,950 euros. The values of each year are those of [`law/de.json`](data/law/de.json) (part
-   0009); a year without its basic allowance has no tariff. Years before 2025 are not part of this version (OPEN).
+2. **The tariff** of 2026 – that of 2027 is not enacted (OPEN), and without one there is no income tax for the year –
+   ([§ 32a Abs. 1 EStG](https://www.gesetze-im-internet.de/estg/__32a.html)): none up to 12,348 euros; (914.51 · y +
+   1,400) · y up to 17,799 euros, y a ten-thousandth of what exceeds 12,348; (173.10 · z + 2,397) · z + 1,034.87 up to
+   69,878 euros, z a ten-thousandth of what exceeds 17,799; 0.42 · x − 11,135.63 up to 277,825 euros; 0.45 · x −
+   19,470.38 above; rounded down to full euros. Spouses pay twice the tax on half their income (Abs. 5). The tariff of
+   2025 – basic allowance 12,096 euros, zones to 17,443, 68,480 and 277,825 euros, (932.30 · y + 1,400) · y, (176.64 · z
+   + 2,397) · z + 1,015.13, 0.42 · x − 10,911.92, 0.45 · x − 19,246.67 – is that of the Programmablaufplan 2025 of the
+   BMF; its children's allowances 9,600 euros and the exemption limit of the solidarity surcharge 19,950 euros. The
+   values of each year are those of [`law/de.json`](data/law/de.json) (part 0009); a year without its basic allowance
+   has no tariff. Years before 2025 are not part of this version (OPEN).
 3. **The reduction for trade tax** ([§ 35 Abs. 1 EStG](https://www.gesetze-im-internet.de/estg/__35.html)): four
    times the base amount of trade tax, no more than the trade tax, nor than the share of the tariff tax that falls on
    the profit of the business among the positive income.

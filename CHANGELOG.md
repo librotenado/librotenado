@@ -5,6 +5,28 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.29.0] – 2027-01-01
+
+The rules of 2027. Whoever keeps German books for 2027 updates. Nothing changes in the bytes and hashes of events.
+
+- New: the German VAT returns (Voranmeldung and annual return) and the wage tax return of 2027, with the Kennzahlen of
+  2026: `ReportMapping::de_ustva_2027`, `de_ust_2027`, `de_lsta_2027`.
+- New: payslips of 2027 with the contribution ceilings, rates and limits of that year, each with its source in
+  `spec/data/law/de.json`. The BMF has not published the Programmablaufplan of 2027, so wage tax is computed by that of
+  2026, as it has employers do; `payroll::wage_tax_is_provisional` says so. It is as a rule to be corrected later.
+- **Not yet for 2027**: payslips of minor and short-term employments (the levies U1 and U2 of the Minijob-Zentrale are
+  missing), income tax (no tariff is enacted), and the Anlage EÜR (no form is published).
+- Changed: a value published anew for every year counts only for its year. Where one is missing, `payslip_figures`
+  returns the new `PayrollError::Values`, which names it, and never takes that of the year before.
+- Changed: `PayrollError` is `#[non_exhaustive]`. A program that matches every variant adds an arm for the others; further
+  reasons no longer break it.
+- Fixed: trade tax from 2027 took a multiplier below 280 %, the least since then (§ 16 Abs. 4 GewStG). It is refused now;
+  `minimum_multiplier` gives the least of a year.
+- Fixed: line 3 of the wage tax certificate left out compensation, which the forms of 2025, 2026 and 2027 count in it and
+  name again in line 10. Certificates of employees with a compensation are to be computed anew.
+- New: line 16c of the wage tax certificate from 2027, the wages free of tax as Aktivrente.
+- From 1 October on, a daily check fails while the rules of the year to come are missing and not entered as awaited.
+
 ## [0.28.0] – 2026-12-31
 
 On kernoid 0.13. Nothing changes in the specification, nor in the bytes and hashes of events.

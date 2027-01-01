@@ -233,13 +233,20 @@ impl ReportMapping {
         crate::from_root(include_bytes!("../data/reports/de-ustva-2026.json")).expect("the published mapping is valid")
     }
 
-    /// The German balance sheet of 2026 (HGB § 266).
+    /// The German VAT return of 2027 (Umsatzsteuer-Voranmeldung), from tax codes: the Kennzahlen of 2026, on the form
+    /// of its year.
+    pub fn de_ustva_2027() -> Self {
+        crate::from_root(include_bytes!("../data/reports/de-ustva-2027.json")).expect("the published mapping is valid")
+    }
+
+    /// The German balance sheet (HGB § 266) as from 2026; read for 2027 too, whose law is the same.
     pub fn de_hgb_266_2026() -> Self {
         crate::from_root(include_bytes!("../data/reports/de-hgb-266-2026.json"))
             .expect("the published mapping is valid")
     }
 
-    /// The German profit and loss account of 2026, by nature of expense (HGB § 275 Abs. 2).
+    /// The German profit and loss account by nature of expense (HGB § 275 Abs. 2) as from 2026; read for 2027 too,
+    /// whose law is the same.
     pub fn de_hgb_275_gkv_2026() -> Self {
         crate::from_root(include_bytes!("../data/reports/de-hgb-275-gkv-2026.json"))
             .expect("the published mapping is valid")
@@ -268,8 +275,14 @@ impl ReportMapping {
         crate::from_root(include_bytes!("../data/reports/de-ust-2026.json")).expect("the published mapping is valid")
     }
 
-    /// The German recapitulative statement of 2026 (Zusammenfassende Meldung, § 18a UStG), from tax codes, per
-    /// customer (`EventSet::customer_report`).
+    /// The German annual VAT return of 2027 (Umsatzsteuererklärung, § 18 Abs. 3 UStG), from tax codes: the Kennzahlen
+    /// of 2026, on the form of its year.
+    pub fn de_ust_2027() -> Self {
+        crate::from_root(include_bytes!("../data/reports/de-ust-2027.json")).expect("the published mapping is valid")
+    }
+
+    /// The German recapitulative statement (Zusammenfassende Meldung, § 18a UStG) as from 2026, from tax codes, per
+    /// customer (`EventSet::customer_report`); read for 2027 too, whose law is the same.
     pub fn de_zm_2026() -> Self {
         crate::from_root(include_bytes!("../data/reports/de-zm-2026.json")).expect("the published mapping is valid")
     }
@@ -277,6 +290,12 @@ impl ReportMapping {
     /// The German wage tax return of 2026 (Lohnsteuer-Anmeldung, § 41a EStG), from the payslips (spec part 0013).
     pub fn de_lsta_2026() -> Self {
         crate::from_root(include_bytes!("../data/reports/de-lsta-2026.json")).expect("the published mapping is valid")
+    }
+
+    /// The German wage tax return of 2027 (Lohnsteuer-Anmeldung, § 41a EStG), from the payslips (spec part 0013): the
+    /// Kennzahlen of 2026, on the form of its year.
+    pub fn de_lsta_2027() -> Self {
+        crate::from_root(include_bytes!("../data/reports/de-lsta-2027.json")).expect("the published mapping is valid")
     }
 
     /// The German income statement on a cash basis of 2026 (Anlage EÜR, § 4 Abs. 3 EStG).
@@ -1001,7 +1020,12 @@ mod tests {
     #[test]
     fn every_german_tax_code_reaches_the_vat_returns() {
         let table = TaxTable::de();
-        for mapping in [ReportMapping::de_ustva_2026(), ReportMapping::de_ust_2026()] {
+        for mapping in [
+            ReportMapping::de_ustva_2026(),
+            ReportMapping::de_ust_2026(),
+            ReportMapping::de_ustva_2027(),
+            ReportMapping::de_ust_2027(),
+        ] {
             for code in &table.codes {
                 if code.code.as_str() == "de-in-no-deduction" {
                     continue;
@@ -1013,6 +1037,20 @@ mod tests {
                     code.code
                 );
             }
+        }
+    }
+
+    /// The forms of 2027 have the Kennzahlen of 2026 (BMF letters in spec part 0009), each under its own year.
+    #[test]
+    fn the_returns_of_2027_are_those_of_2026_under_their_year() {
+        for (before, after) in [
+            (ReportMapping::de_ustva_2026(), ReportMapping::de_ustva_2027()),
+            (ReportMapping::de_ust_2026(), ReportMapping::de_ust_2027()),
+            (ReportMapping::de_lsta_2026(), ReportMapping::de_lsta_2027()),
+        ] {
+            assert_eq!((after.version.as_str(), after.valid_from.to_string().as_str()), ("2027", "2027-01-01"));
+            let renamed = ReportMapping { version: before.version.clone(), valid_from: before.valid_from, ..after };
+            assert_eq!(renamed, before);
         }
     }
 

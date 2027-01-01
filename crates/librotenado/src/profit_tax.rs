@@ -47,8 +47,8 @@ pub enum Holding {
 pub struct ProfitTaxFacts {
     /// Who pays.
     pub subject: TaxSubject,
-    /// The trade tax multiplier of the municipality in percent, at least 200 (§ 16 Abs. 4 GewStG); none for a business
-    /// not subject to trade tax – a freelancer (§ 18 EStG).
+    /// The trade tax multiplier of the municipality in percent, at least [`minimum_multiplier`] of the year (§ 16
+    /// Abs. 4 GewStG); none for a business not subject to trade tax – a freelancer (§ 18 EStG).
     pub multiplier: Option<u32>,
     /// Losses carried forward for corporation or income tax, not yet used (§ 10d EStG, § 8 Abs. 1 KStG), in base units.
     pub income_losses: i128,
@@ -276,8 +276,8 @@ pub enum ProfitTaxError {
     /// A sum out of range.
     #[error(transparent)]
     Balance(#[from] BalanceError),
-    /// A multiplier below 200 % (§ 16 Abs. 4 Satz 2 GewStG).
-    #[error("a trade tax multiplier is at least 200 %, not {0} %")]
+    /// A multiplier below the least of the year, [`minimum_multiplier`] (§ 16 Abs. 4 Satz 2 GewStG).
+    #[error("a trade tax multiplier is at least 200 %, from 2027 at least 280 % (§ 16 Abs. 4 GewStG), not {0} %")]
     Multiplier(u32),
 }
 
@@ -286,6 +286,14 @@ const EURO: i128 = 100;
 /// `units × numerator / denominator`, rounded towards zero.
 fn part(units: i128, numerator: i128, denominator: i128) -> i128 {
     units * numerator / denominator
+}
+
+/// The least trade tax multiplier of a year in percent: 200, from 2027 280 (§ 16 Abs. 4 Satz 2, § 36 Abs. 5b GewStG;
+/// `gewst.multiplier_minimum` of `LawValues::de`). It applies where a municipality sets none above it.
+pub fn minimum_multiplier(year: u16) -> u32 {
+    crate::Date::new(year, 12, 31)
+        .and_then(|day| crate::LawValues::de().fraction("gewst.multiplier_minimum", day))
+        .map_or(200, |(units, scale)| u32::try_from(units / scale).expect("a small number"))
 }
 
 /// The rate of corporation tax for a year, in tenths of a per cent (§ 23 Abs. 1 KStG; `kst.rate` of
@@ -333,7 +341,8 @@ impl EventSet {
         to: Date,
         facts: &ProfitTaxFacts,
     ) -> Result<ProfitTax, ProfitTaxError> {
-        if let Some(multiplier) = facts.multiplier.filter(|m| *m < 200) {
+        // The tax is raised for the calendar year the financial year ends in (§ 14, § 10 Abs. 2 GewStG).
+        if let Some(multiplier) = facts.multiplier.filter(|m| *m < minimum_multiplier(to.year())) {
             return Err(ProfitTaxError::Multiplier(multiplier));
         }
         let kinds = self.account_kinds(chart);
@@ -677,6 +686,17 @@ pub(crate) mod tests {
         assert!(set.profit_tax(&Chart::v0_1(), &party(1), from, to, &facts).unwrap().trade.is_none());
         facts.multiplier = Some(150);
         assert_eq!(set.profit_tax(&Chart::v0_1(), &party(1), from, to, &facts), Err(ProfitTaxError::Multiplier(150)));
+        // From 2027 the least is 280 %, by the year the financial year ends in.
+        assert_eq!([2024, 2025, 2026, 2027, 2030].map(minimum_multiplier), [200, 200, 200, 280, 280]);
+        let day = |d: &str| d.parse().unwrap();
+        facts.multiplier = Some(279);
+        assert!(set.profit_tax(&Chart::v0_1(), &party(1), from, to, &facts).is_ok());
+        for (from, to) in [("2027-01-01", "2027-12-31"), ("2026-07-01", "2027-06-30")] {
+            let tax = set.profit_tax(&Chart::v0_1(), &party(1), day(from), day(to), &facts);
+            assert_eq!(tax, Err(ProfitTaxError::Multiplier(279)));
+        }
+        facts.multiplier = Some(280);
+        assert!(set.profit_tax(&Chart::v0_1(), &party(1), day("2027-01-01"), day("2027-12-31"), &facts).is_ok());
     }
 
     #[test]

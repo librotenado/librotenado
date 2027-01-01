@@ -33,6 +33,10 @@ cargo deny check            # dependencies: advisories, licences, sources
 scripts/check-age.py        # after changing Cargo.lock: no crate younger than 14 days
 ```
 
+From 1 October on, the daily check (`.github/workflows/advisories.yml`) fails while values or forms for the year to come are
+missing and not entered in `AWAITED` (`crates/librotenado/src/payroll/mod.rs`) with what was looked for. To run it:
+`RULES_ON=2027-10-01 cargo test -p librotenado --lib rules_are_there -- --ignored`.
+
 Dependencies are locked in `Cargo.lock`, each the newest version that is at least 14 days old (`scripts/check-age.py
 --fix` sets back the younger ones); a fix for a security advisory may be younger. `Cargo.toml` keeps ranges, not exact
 versions, so that projects building on the library resolve their own.

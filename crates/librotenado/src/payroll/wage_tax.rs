@@ -147,9 +147,17 @@ fn cents(units: i128) -> Result<Dec, WageTaxError> {
     if (0..=MAX_AMOUNT).contains(&units) { Ok(Dec::lit(units, 0)) } else { Err(WageTaxError::Amount) }
 }
 
+/// Whether the wage tax of a year is provisional: computed by the Programmablaufplan of the year before, because the
+/// BMF has not published that of the year and has employers use the earlier one until then. 2027 (BMF letter of
+/// 4 December 2026, IV C 5 - S 2361/00025/017/034): when that of 2027 is published, the wage tax withheld is as a rule
+/// to be corrected (§ 41c Abs. 1 EStG).
+pub fn wage_tax_is_provisional(year: u16) -> bool {
+    year == 2027
+}
+
 /// The wage tax, solidarity surcharge and base of church tax of a period (§ 39b EStG), by the Programmablaufplan of the
-/// year: 2025 and 2026 (their XML pseudocode, of 17 September and 23 October 2025); other years are not part of
-/// this version.
+/// year: 2025 and 2026 (their XML pseudocode, of 17 September and 23 October 2025), and for 2027 provisionally that of
+/// 2026 ([`wage_tax_is_provisional`]); other years are not part of this version.
 pub fn wage_tax(year: u16, period: PayPeriod, wages: &Wages, facts: &WageTaxFacts) -> Result<WageTax, WageTaxError> {
     compute(year, period, wages, facts).map(|(tax, _)| tax)
 }
@@ -187,7 +195,8 @@ fn compute(
     }
     match year {
         2025 => run!(Pap2025, period, wages, facts, |_pap: &mut Pap2025| Ok(())),
-        2026 => run!(Pap2026, period, wages, facts, |pap: &mut Pap2026| -> Result<(), WageTaxError> {
+        // 2027 by the PAP of 2026 as it stands, with the values of 2026 in it, as the BMF has employers do.
+        2026 | 2027 => run!(Pap2026, period, wages, facts, |pap: &mut Pap2026| -> Result<(), WageTaxError> {
             // From 2026 the PAP asks for the unemployment insurance and the employer's subsidy to a private
             // insurance.
             pap.ALV = i64::from(!facts.unemployment);

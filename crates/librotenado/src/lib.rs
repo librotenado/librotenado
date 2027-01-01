@@ -132,6 +132,7 @@ pub use party::{
 };
 pub use profit_tax::{
     GroupRole, Holding, ProfitTax, ProfitTaxError, ProfitTaxFacts, TaxSubject, TradeTax, corporation_tax_rate,
+    minimum_multiplier,
 };
 pub use report::{
     CustomerProblem, HgbSize, MappingStatus, ReportMapping, TaxRule, Terms, VatAccounts, VatSettlement, hgb_shortened,

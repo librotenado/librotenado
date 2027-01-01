@@ -4,6 +4,8 @@
 
 use std::collections::BTreeMap;
 
+use super::PayrollError;
+
 /// The values of a year, from the law of that year (sources in spec part 0013).
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Year {
@@ -45,16 +47,62 @@ pub(super) struct Year {
     pub factor: (i128, i128),
 }
 
-/// The values of `year` from the values of the law of Germany (`LawValues::de`), as they apply on its first day;
-/// `None` for a year this version has not all of them for.
-pub(super) fn year(year: u16) -> Option<Year> {
+/// Values set or confirmed anew for every year – by ordinance, by announcement, or computed from ones that are: each
+/// counts only for the year it is published for, and never carries into the next.
+const YEARLY: [&str; 8] = [
+    "sv.health_ceiling",
+    "sv.pension_ceiling",
+    "sv.average_additional",
+    "sv.pension",
+    "sv.insolvency",
+    "sv.pension_threshold",
+    "sv.minor_limit",
+    "sv.factor_f",
+];
+
+/// Of those, what only a minor or short-term employment needs, which the Minijob-Zentrale publishes: of a business, of
+/// a private household.
+const YEARLY_MINOR: [&str; 2] = ["sv.minor_u1", "sv.minor_u2"];
+const YEARLY_HOUSEHOLD: [&str; 1] = ["sv.household_accident"];
+
+/// Whose values a year must have: of an employment subject to insurance, or of a minor or short-term one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Kind {
+    Insured,
+    Minor { household: bool },
+}
+
+/// The values of `year` for an employment of `kind`, from the values of the law of Germany (`LawValues::de`), as they
+/// apply on its first day; an error names those not published, or not known to this version.
+pub(super) fn year(year: u16, kind: Kind) -> Result<Year, PayrollError> {
     let law = crate::LawValues::de();
-    let day = crate::Date::new(year, 1, 1)?;
+    let day = crate::Date::new(year, 1, 1).ok_or(PayrollError::Year(year))?;
+    // Without the ceilings nothing of the year is known.
+    if law.of_year("sv.health_ceiling", day).is_none() && law.of_year("sv.pension_ceiling", day).is_none() {
+        return Err(PayrollError::Year(year));
+    }
+    let (minor, household) = match kind {
+        Kind::Insured => (false, false),
+        Kind::Minor { household } => (true, household),
+    };
+    let missing: Vec<&'static str> = YEARLY
+        .into_iter()
+        // OPEN for 2025, which takes those of 2026: see below.
+        .filter(|key| year != 2025 || !["sv.average_additional", "sv.pension_threshold"].contains(key))
+        .chain(YEARLY_MINOR.into_iter().filter(|_| minor))
+        .chain(YEARLY_HOUSEHOLD.into_iter().filter(|_| household))
+        .filter(|key| law.of_year(key, day).is_none())
+        .collect();
+    if !missing.is_empty() {
+        return Err(PayrollError::Values { year, missing });
+    }
+    values(&law, day).ok_or(PayrollError::Year(year))
+}
+
+/// The values that apply on `day`.
+fn values(law: &crate::LawValues, day: crate::Date) -> Option<Year> {
     let cents = |key: &str| law.cents(key, day);
     let rate = |key: &str| law.millionths(key, day);
-    // The ceilings are set for each year: without those of the year, no year.
-    law.of_year("sv.health_ceiling", day)?;
-    law.of_year("sv.pension_ceiling", day)?;
     Some(Year {
         health_ceiling: cents("sv.health_ceiling")?,
         pension_ceiling: cents("sv.pension_ceiling")?,
@@ -345,13 +393,18 @@ fn employer_key(name: &str) -> &'static str {
 mod tests {
     use super::*;
 
+    /// The values of a year for an employment of any kind whose values are all known.
+    fn of(y: u16) -> Year {
+        year(y, Kind::Insured).unwrap()
+    }
+
     fn month(current: i128) -> Month {
         Month { groups: [1, 1, 1, 1], current, days: 30, additional: 29_000, ..Month::default() }
     }
 
     #[test]
     fn a_month_of_3000_euros() {
-        let c = contributions(&year(2026).unwrap(), &month(300_000));
+        let c = contributions(&of(2026), &month(300_000));
         // 7.3 % = 219.00, 1.45 % = 43.50, 1.8 % = 54.00, 9.3 % = 279.00, 1.3 % = 39.00, U3 0.15 % = 4.50.
         assert_eq!((c["health_employee"], c["health_employer"]), (21_900, 21_900));
         assert_eq!((c["health_additional_employee"], c["health_additional_employer"]), (4_350, 4_350));
@@ -359,19 +412,19 @@ mod tests {
         assert_eq!((c["pension_employee"], c["unemployment_employee"]), (27_900, 3_900));
         assert_eq!(c["u3"], 450);
         // Without children 0.6 % more for the employee; with three children two reductions of 0.25 %.
-        let c = contributions(&year(2026).unwrap(), &Month { childless: true, ..month(300_000) });
+        let c = contributions(&of(2026), &Month { childless: true, ..month(300_000) });
         assert_eq!(c["care_employee"], 5_400 + 1_800);
-        let c = contributions(&year(2026).unwrap(), &Month { children: 3, ..month(300_000) });
+        let c = contributions(&of(2026), &Month { children: 3, ..month(300_000) });
         assert_eq!(c["care_employee"], 5_400 - 1_500);
         // Saxony: 2.3 % and 1.3 %.
-        let c = contributions(&year(2026).unwrap(), &Month { saxony: true, ..month(300_000) });
+        let c = contributions(&of(2026), &Month { saxony: true, ..month(300_000) });
         assert_eq!((c["care_employee"], c["care_employer"]), (6_900, 3_900));
     }
 
     #[test]
     fn ceilings_and_one_off_payments() {
         // 7,000 euros: health up to 5,812.50, pension below 8,450.
-        let c = contributions(&year(2026).unwrap(), &month(700_000));
+        let c = contributions(&of(2026), &month(700_000));
         assert_eq!((c["health_base"], c["pension_base"]), (581_250, 700_000));
         // A bonus of 10,000 in the third month after two of 7,000: health has no room left, pension 3 × 8,450 −
         // 3 × 7,000 = 4,350.
@@ -382,10 +435,10 @@ mod tests {
             pension_before: 2 * 700_000,
             ..month(700_000)
         };
-        let c = contributions(&year(2026).unwrap(), &m);
+        let c = contributions(&of(2026), &m);
         assert_eq!((c["health_base"], c["pension_base"]), (581_250, 700_000 + 435_000));
         // Half a month: the ceiling of 15 days.
-        let c = contributions(&year(2026).unwrap(), &Month { days: 15, ..month(700_000) });
+        let c = contributions(&of(2026), &Month { days: 15, ..month(700_000) });
         assert_eq!(c["health_base"], 6_975_000 * 15 / 360);
     }
 
@@ -393,25 +446,25 @@ mod tests {
     fn the_transition_range() {
         // 1,000 euros: BE = 0.6619 × 603 + (2000 − 603 × 0.6619) / 1397 × 397 = 854.06…;
         // BE_AN = 2000 / 1397 × 397 = 568.36…
-        let c = contributions(&year(2026).unwrap(), &month(100_000));
+        let c = contributions(&of(2026), &month(100_000));
         // Pension: total 2 × round(9.3 % × BE), employee 9.3 % × BE_AN = 52.86.
         assert_eq!(c["pension_employee"], 5_286);
         let total = c["pension_employee"] + c["pension_employer"];
         assert_eq!(total, 2 * 7_943);
         // At the upper limit the shares are equal again.
-        let c = contributions(&year(2026).unwrap(), &month(200_000));
+        let c = contributions(&of(2026), &month(200_000));
         assert_eq!(c["pension_employee"], c["pension_employer"]);
     }
 
     #[test]
     fn a_minor_employment() {
         let m = Month { groups: [6, 1, 0, 0], minor: true, current: 60_000, days: 30, ..Month::default() };
-        let c = contributions(&year(2026).unwrap(), &m);
+        let c = contributions(&of(2026), &m);
         // 13 % = 78.00; pension 15 % = 90.00 and the employee 18.6 % − that = 111.60 − 90.00 = 21.60.
         assert_eq!((c["health_flat"], c["pension_flat"], c["pension_employee"]), (7_800, 9_000, 2_160));
         assert_eq!((c["u1"], c["u2"], c["u3"]), (480, 132, 90));
         // In a private household: 5 % and 5 %, the employee 13.6 %, accident insurance 1.6 %, no insolvency levy.
-        let c = contributions(&year(2026).unwrap(), &Month { household: true, ..m });
+        let c = contributions(&of(2026), &Month { household: true, ..m });
         assert_eq!((c["health_flat"], c["pension_flat"], c["pension_employee"]), (3_000, 3_000, 8_160));
         assert_eq!((c["accident"], c.get("u3")), (960, None));
     }
@@ -419,10 +472,48 @@ mod tests {
     #[test]
     fn a_short_term_employment() {
         let m = Month { short_term: true, current: 150_000, days: 10, ..Month::default() };
-        let c = contributions(&year(2026).unwrap(), &m);
+        let c = contributions(&of(2026), &m);
         assert_eq!((c.get("u1"), c["u2"], c["u3"]), (None, 330, 225));
-        let c = contributions(&year(2026).unwrap(), &Month { over_four_weeks: true, ..m });
+        let c = contributions(&of(2026), &Month { over_four_weeks: true, ..m });
         assert_eq!(c["u1"], 1_200);
         assert!(!c.keys().any(|k| k.contains("employee")));
+    }
+
+    /// 2027: higher ceilings, 0.9 % without children, an insolvency levy of 0.12 %, a factor F of 0.7683.
+    #[test]
+    fn the_values_of_2027() {
+        let c = contributions(&of(2027), &Month { childless: true, ..month(300_000) });
+        assert_eq!((c["health_employee"], c["pension_employee"], c["unemployment_employee"]), (21_900, 27_900, 3_900));
+        assert_eq!((c["care_employee"], c["care_employer"]), (5_400 + 2_700, 5_400));
+        assert_eq!(c["u3"], 360);
+        let c = contributions(&of(2027), &month(1_000_000));
+        assert_eq!((c["health_base"], c["pension_base"]), (637_500, 885_000));
+        // 1,500 in the transition range from 633.01: BE = 1446.3548, the employee's base 1268.4711.
+        let c = contributions(&of(2027), &month(150_000));
+        assert_eq!(c["pension_employee"], 11_797);
+        assert_eq!(c["pension_employee"] + c["pension_employer"], 2 * 13_451);
+        // 633 are still a minor employment, 633.01 are not.
+        assert_eq!((of(2026).minor_limit, of(2027).minor_limit), (60_300, 63_300));
+    }
+
+    /// A year counts only with values of its own: what is not published for it is named, never taken from the year
+    /// before.
+    #[test]
+    fn a_value_not_published_is_named() {
+        for known in [2025, 2026] {
+            assert!(year(known, Kind::Insured).is_ok());
+            assert!(year(known, Kind::Minor { household: false }).is_ok());
+            assert!(year(known, Kind::Minor { household: true }).is_ok());
+        }
+        assert!(year(2027, Kind::Insured).is_ok());
+        let missing = |kind| match year(2027, kind) {
+            Err(PayrollError::Values { year: 2027, missing }) => missing,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(missing(Kind::Minor { household: false }), ["sv.minor_u1", "sv.minor_u2"]);
+        assert_eq!(missing(Kind::Minor { household: true }), ["sv.minor_u1", "sv.minor_u2", "sv.household_accident"]);
+        for unknown in [2024, 2028] {
+            assert_eq!(year(unknown, Kind::Insured).unwrap_err(), PayrollError::Year(unknown));
+        }
     }
 }

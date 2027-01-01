@@ -76,8 +76,8 @@ sha256:ee872f6362d30fc9f5a605100f42f88d9a73dc15b6769d766435fe161a7022e7
   write XRechnung 3.0, `en16931::attach_to_pdf` makes a ZUGFeRD PDF of it.
 - **Tax audits.** `gobd::export` writes the books of one owner for a period as CSV files with an `index.xml`
   for the German data transfer (Z3), with account names from `Names::v0_1("de")`.
-- **German reports.** Postings carry tax codes (`TaxTable::de()`); `EventSet::period_report` fills the VAT return
-  of 2026, the Anlage EÜR of 2025 and the HGB profit and loss account (`ReportMapping::de_ustva_2026()`,
+- **German reports.** Postings carry tax codes (`TaxTable::de()`); `EventSet::period_report` fills the VAT returns
+  of 2026 and 2027, the Anlage EÜR of 2025 and the HGB profit and loss account (`ReportMapping::de_ustva_2026()`,
   `de_euer_2025()`, `de_hgb_275_gkv_2026()`), `EventSet::account_report` the HGB balance sheet
   (`de_hgb_266_2026()`).
 - **Encryption is the carrier's.** The library hands out and takes events as their canonical bytes; what moves them

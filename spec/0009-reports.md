@@ -110,7 +110,13 @@ The limits, rates, allowances and tariffs a country's rules compute with are dat
 value its `key` (`sv.health_ceiling`), the day it applies `from` – until the next value of the same key –, the
 `value` in its `unit` (`EUR`, `EUR/year`, `EUR/month`, `EUR/day`, `percent`, `factor`, `days`), the provision
 (`law`) with its `url`, and the `status` of its review: `draft` until a tax adviser has reviewed it, then who did and
-when. An implementation computes with the value that applies on the first day of the year concerned. The rulebook at
+when. An implementation computes with the value that applies on the first day of the year concerned.
+
+Some values are set or confirmed anew for every year, by ordinance or announcement. Such a value counts only for the
+year it is published for, and has a row of its own for each, also where it stays the same: an implementation MUST NOT
+take that of the year before, and names what is missing instead. Part 0013 says which they are for the payroll; the
+tariff of income tax is another. A value the law itself sets – the rate of § 241 SGB V, a limit of the HGB – applies
+until the law changes. The rulebook at
 [librotenado.dev/rules](https://librotenado.dev/rules/) is written from the same data and from the library when the
 documentation is built.
 
@@ -131,7 +137,7 @@ The rules are published for review where nobody needs to read code: the rulebook
   test of the library (`tests/cases.rs`) and a page; a tax adviser confirms a case or reports what it should be, its
   `status` records which.
 
-## The German reports of 2026
+## The German reports
 
 | Report | File | Source |
 |---|---|---|
@@ -143,6 +149,13 @@ The rules are published for review where nobody needs to read code: the rulebook
 | Register of fixed assets 2026 (Anlage AVEÜR) | [`de-aveuer-2026.json`](data/reports/de-aveuer-2026.json) | as the Anlage EÜR 2026; see part 0011 |
 | Annual VAT return 2026 (Umsatzsteuererklärung) | [`de-ust-2026.json`](data/reports/de-ust-2026.json) | BMF letter of 29 December 2025, III C 3 - S 7344/00040/008/034, form USt 2 A ([BMF](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/2025-12-29-muster-USt-erklaerung-2026.pdf?__blob=publicationFile&v=5)) |
 | Recapitulative statement 2026 (Zusammenfassende Meldung) | [`de-zm-2026.json`](data/reports/de-zm-2026.json) | [§ 18a UStG](https://www.gesetze-im-internet.de/ustg_1980/__18a.html) |
+| VAT return 2027 (Umsatzsteuer-Voranmeldung) | [`de-ustva-2027.json`](data/reports/de-ustva-2027.json) | BMF letter of 18 December 2026, III C 3 - S 7344/00039/008/033 ([BMF](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/2026-12-22-vordruckmuster-USt-voranmeldung-2027.html)) |
+| Annual VAT return 2027 (Umsatzsteuererklärung) | [`de-ust-2027.json`](data/reports/de-ust-2027.json) | BMF letter of 18 December 2026, III C 3 - S 7344/00040/009/031, form USt 2 A ([BMF](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/2026-12-21-muster-USt-erklaerung-2027.pdf?__blob=publicationFile&v=7)) |
+
+The Kennzahlen these mappings use are the same on the forms of 2026 and 2027. The mappings of the HGB and of the
+recapitulative statement carry the year 2026 and serve 2027, too: §§ 266 and 275 HGB and § 18a UStG have not changed in
+what they say. The Anlagen EÜR and AVEÜR of 2027 are not published (OPEN): there is no mapping for them, and that of
+2026 MUST NOT be taken in their place.
 
 - **Positions of the HGB** are written as their place in the law: `aktiv.B.II.1` is § 266 Abs. 2 B. II. 1.
   (receivables from trade), `passiv.C.2` § 266 Abs. 3 C. 2., `gkv.6.a` § 275 Abs. 2 Nr. 6 Buchst. a. Positions the
@@ -162,12 +175,13 @@ The rules are published for review where nobody needs to read code: the rulebook
 - **Fields of the VAT return** are its Kennzahlen (`81`, `66`, …). The fields the form computes or asks for directly –
   the totals, the advance payment (Kz 83), the special advance payment (Kz 39), the yes/no questions – are not part of
   the mapping.
-- **Fields of the annual VAT return** are the Kennzahlen of form USt 2 A (`177`, `320`, …), over the calendar year
-  (§ 18 Abs. 3 UStG). As in the advance return, the form computes the tax at the standard and reduced rates and the
-  totals; the advance payments of the year (line 125), the balance (Kz 816, 820) and the yes/no questions are not part
-  of the mapping. Exempt supplies without deduction (`de-out-exempt`) fall to Kz 240, those that belong to the total
-  turnover of § 19 Abs. 2 UStG; the letting of land (`de-out-exempt-letting`, § 4 Nr. 12) to Kz 286. The other exempt
-  supplies outside the total turnover (Kz 287) need a tax code of their own (OPEN). The form of 2025 is not part of this version (OPEN).
+- **Fields of the annual VAT return** are the Kennzahlen of form USt 2 A (`177`, `320`, …), over the calendar year (§ 18
+  Abs. 3 UStG). As in the advance return, the form computes the tax at the standard and reduced rates and the totals;
+  the advance payments of the year (line 125), the balance (Kz 816, 820; lines 124 and 126 on the form of 2027) and the
+  yes/no questions are not part of the mapping. Exempt supplies without deduction (`de-out-exempt`) fall to Kz 240,
+  those that belong to the total turnover of § 19 Abs. 2 UStG; the letting of land (`de-out-exempt-letting`, § 4 Nr. 12)
+  to Kz 286. The other exempt supplies outside the total turnover (Kz 287) need a tax code of their own (OPEN). The form
+  of 2025 is not part of this version (OPEN).
 - **Fields of the Anlage EÜR** are its section and Kennzahl (`1.112`, `2.280`, `5.122`): the same Kennzahl appears in
   more than one section. Income falls into its line by its tax code – taxable, exempt or zero-rated, small business –,
   expenses by their account; VAT received and deductible VAT by tax code, VAT paid to and refunded by the tax office by

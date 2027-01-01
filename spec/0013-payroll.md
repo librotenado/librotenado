@@ -131,6 +131,13 @@ and tests the translation against the same pseudocode run by an interpreter (`sc
 cases were also checked against the BMF's interface for programme tests. Earlier years are not part of this version
 (OPEN).
 
+**2027 is provisional.** The BMF has not published the PAP of 2027; employers compute the wage tax from January 2027 by
+that of 2026, as it stands, until a day the BMF sets when it publishes the one of 2027, and as a rule correct it then
+([§ 41c Abs. 1 Satz 1 Nr. 2, Satz 2 EStG](https://www.gesetze-im-internet.de/estg/__41c.html); BMF letter of 4 December
+2026, IV C 5 - S 2361/00025/017/034). The reference library does so, with the contributions of 2026 inside the PAP,
+while the contributions themselves are those of 2027; `payroll::wage_tax_is_provisional` says so, and an implementation
+MUST tell whoever pays the wages.
+
 Inputs of the PAP from a payslip and its employment: the period (`LZZ`, 2 for a month); the current wages – items
 `wage` and `in_kind` – (`RE4`); one-off payments – `one_off` and `compensation` – (`SONSTB`), with `compensation` also
 as `SONSTENT`; for one-off payments the wages expected for the year (`JRE4`): the current wages of the payslips before
@@ -157,7 +164,10 @@ the limit of 19 € an hour (Abs. 4 Nr. 1) and church tax on the flat tax, which
 The contributions of a month follow from the key of the contribution groups – per branch `0` none, `1` the full
 contribution, `3` the reduced (health) or the employer's half alone (pension), `2` the employer's half alone
 (unemployment, care), `6` and `5` the employer's flat rates of a minor employment (health, pension) – and the values of
-the year. For 2026:
+the year. The ceilings, the average additional rate, the rate of pension insurance, the insolvency levy, the reference
+value, the minor limit, the factor F and what the Minijob-Zentrale levies are published anew for every year: for a year
+without one of them that the employment needs there is no payslip, and the error names what is missing (part 0009). For
+2026:
 
 | Value | 2026 | Source |
 |---|---|---|
@@ -171,6 +181,24 @@ the year. For 2026:
 | Insolvency levy (U3) | 0.15 % | [§ 360 SGB III](https://www.gesetze-im-internet.de/sgb_3/__360.html) |
 | Minor employment | up to 603 € a month; employer 13 % health, 15 % pension; with compulsory pension insurance the employee tops up to 18.6 % on at least 175 €; U1 0.8 %, U2 0.22 % at the Minijob-Zentrale | [§ 8 SGB IV](https://www.gesetze-im-internet.de/sgb_4/__8.html), [§ 249b SGB V](https://www.gesetze-im-internet.de/sgb_5/__249b.html), [§ 168](https://www.gesetze-im-internet.de/sgb_6/__168.html), § 163 Abs. 8 SGB VI, [Minijob-Zentrale](https://www.minijob-zentrale.de/DE/fuer-gewerbetreibende/abgaben-und-steuern) |
 | Transition range | 603.01 € to 2,000 € a month, factor F 0.6619 | [§ 20 Abs. 2, 2a SGB IV](https://www.gesetze-im-internet.de/sgb_4/__20.html); F: BAnz AT 18.12.2025 B5 (OPEN: not read in the original, the value as the insurers publish it) |
+
+For 2027 these differ or are confirmed; the others apply unchanged:
+
+| Value | 2027 | Source |
+|---|---|---|
+| Contribution ceiling, health and care | 76,500 € a year (6,375 a month) | SVRechGrV 2027 of 18 December 2026, [BGBl. 2026 I Nr. 387](https://www.recht.bund.de/bgbl/1/2026/387/VO.html) |
+| Contribution ceiling, pension and unemployment | 106,200 € a year (8,850 a month) | SVRechGrV 2027 |
+| Average additional rate | 2.9 % | BMG of 28 October 2026, BAnz AT 30.10.2026 B5 |
+| Care, without children | 0.9 % more instead of 0.6 % | § 55 Abs. 3 SGB XI as amended, BGBl. 2026 I Nr. 438 |
+| Pension | 18.6 % | BMAS of 8 December 2026, [BGBl. 2026 I Nr. 375](https://www.recht.bund.de/bgbl/1/2026/375/VO.html) |
+| Insolvency levy (U3) | 0.12 %, in 2027 only | § 360 SGB III as amended by Art. 1 Nr. 49a, [BGBl. 2026 I Nr. 411](https://www.recht.bund.de/bgbl/1/2026/411/VO.html) |
+| Minor employment | up to 633 € a month; employer 17.5 % health – the general rate and the average additional one – and 15 % pension | § 8 SGB IV; § 249b SGB V as amended, BGBl. 2026 I Nr. 228 |
+| Minor employment: U1, U2, accident insurance of a household | OPEN: not yet read at the Minijob-Zentrale; no payslip for person groups 109 and 110 in 2027 until then | |
+| Transition range | 633.01 € to 2,000 € a month, factor F 0.7683 | § 20 Abs. 2a SGB IV; BMAS of 22 December 2026, BAnz AT 31.12.2026 B3, which corrects the 0.6619 of BAnz AT 21.12.2026 B5 |
+| A twentieth of the reference value | 206.50 € | SVRechGrV 2027: 4,130 € a month |
+
+**From 2028 the insolvency levy is 0.15 % again**: the same act sets it back from 1 January 2028 (Art. 2 Nr. 1b). The
+value is in the data already; the year stays incomplete, and without payslips, until its other values are published.
 
 The bases:
 
@@ -259,7 +287,9 @@ to the form, Nr. 13). Kz 86, the number of employees, is not an amount: `EventSe
 gives it. The period of the return is a month where the wage tax of the year before was above 5,000 €, a quarter above
 1,080 €, else the year; it is due on the tenth day after it (§ 41a Abs. 1, 2 EStG). The flat tax of § 37b (Kz 44), the
 deductions of Kz 33 and 45 and the Arbeitnehmerkammer contributions of Bremen and the Saarland are not part of this
-version (OPEN); the flat tax of 2 % goes to the Minijob-Zentrale with the contributions.
+version (OPEN); for 2027 the form of 21 October 2026
+([BMF](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Lohnsteuer/2026-10-21-Muster-Lohnsteuer-Anmeldung-2027.pdf))
+with the same Kennzahlen and limits, [`de-lsta-2027.json`](data/reports/de-lsta-2027.json); the flat tax of 2 % goes to the Minijob-Zentrale with the contributions.
 
 **Beitragsnachweis** (§ 28f Abs. 3 SGB IV; Gemeinsame Grundsätze of 21 May 2025, valid from 1 January 2026,
 [informationsportal.de](https://www.informationsportal.de/wp-content/uploads/GG_BNA_202601.pdf)), per insurer and
@@ -276,9 +306,11 @@ an implementation that is not approved has its users enter it in the SV-Meldepor
 **Lohnsteuerbescheinigung** ([§ 41b EStG](https://www.gesetze-im-internet.de/estg/__41b.html); the form of 2026, BMF
 letter of 29 August 2025, IV C 5 - S 2533/00123/007/007): `EventSet::wage_tax_certificate` gives per employment and
 calendar year the lines from the payslips that apply for periods ending in it – 3 (wages with benefits in kind and
-pensions, without those of line 10 and the Aktivrente), 8 (the pensions in it), 4, 5, 6 (wage tax, solidarity surcharge, the employee's church tax), 10 (compensation), 22a
+pensions, compensation included, without the Aktivrente), 8 (the pensions in it), 4, 5, 6 (wage tax, solidarity surcharge, the employee's church tax), 10 (the compensation in 3), 22a
 and 23a (pension, employer and employee), 24b (the subsidy to a private insurance), 25, 26, 27 (the employee's health,
-care and unemployment contributions); names `de-lstb/<line>`. Wages taxed at a flat rate have none (§ 41b Abs. 6). It
+care and unemployment contributions), and on the form of 2027
+([BMF](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Lohnsteuer/2026-08-13-ausdruck-elektr-lstbesch-2027.pdf)
+of 13 August 2026) 16c (the wages free of tax as Aktivrente); names `de-lstb/<line>`. Wages taxed at a flat rate have none (§ 41b Abs. 6). It
 is transmitted to the tax authority by the last day of February of the year after; the letters of line 2, the church
 tax of a spouse (line 7) and the split of line 24 into health and care are OPEN.
 
