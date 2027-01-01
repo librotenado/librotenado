@@ -64,6 +64,22 @@ the same millisecond, and the device name. Timestamps are ordered by wall time, 
 make every new timestamp later than every timestamp it has made or seen – also after one with the last counter there
 is, 4294967295: then the clock goes on in the next millisecond. A timestamp has these three members and no others.
 
+### Timestamps far ahead
+
+A clock that is wrong can date an event in the future. Where the events of the books are carried by something that keeps
+those dated more than 24 hours ahead of a device's clock apart until their time has come, a device MUST NOT follow such a
+timestamp: its new ones are later than all others it has made or seen. These events are events of the books all the same, in
+their place in the agreed order (below): every sum and report counts them, and so does the state. Until their time has
+come, an implementation
+
+- MUST say that there are such events, and by which device;
+- MUST NOT close a period: the closing would stand before events it was decided on;
+- MUST NOT accept a change that an event dated ahead about the same thing overrules – of a party, a configuration, a
+  document, an asset, an employment, a filing or a closing – without saying that it has no effect yet.
+
+A booking and its reversal count in whatever order they stand. **OPEN:** how a period is closed if the time of such an event
+never comes; whether a filing (part 0007) may be derived meanwhile.
+
 ## Merging
 
 Two copies of the same books merge by set union of their events. Merging MUST give the same result in any order and
@@ -163,7 +179,8 @@ Every event is immutable from the moment it is written (part 0010), but new book
 | `state` | the state of the books (above) the closing was decided on – the events before it |
 | `software` | the implementation and the modules the period's figures were derived with, name → version (`{"spezado-law-de": "0.1.0"}`); absent when not given, never empty |
 
-Since a device makes every new timestamp later than every one it has seen (above), all events the closing was
+Since a device makes every new timestamp later than every one it has seen, and closes nothing while there are events dated
+far ahead (above), all events the closing was
 decided on stand before it in the agreed order. An implementation MUST report, and MUST NOT silently resolve:
 
 - **State mismatch** – the events before a closing do not have the state it names: events arrived that whoever

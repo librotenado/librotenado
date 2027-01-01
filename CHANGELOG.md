@@ -5,6 +5,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Specification, 0002: events dated more than 24 hours ahead, where what carries the events keeps them apart. They count; no
+  clock follows them; no period is closed until their time has come.
+
 ## [0.29.0] – 2027-01-01
 
 The rules of 2027. Whoever keeps German books for 2027 updates. Nothing changes in the bytes and hashes of events.
