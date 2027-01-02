@@ -5,6 +5,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.30.0] – 2027-01-02
+
+On kernoid 0.14. Nothing changes in the bytes and hashes of events, nor in what the library computes.
+
+- Library: `kernoid-core`, `kernoid-codec` and `kernoid-markup` 0.14.1. What `librotenado` hands on from `kernoid-core` keeps its
+  path and is as before, but to Rust it is another type than that of 0.13: a program that names kernoid's crates itself
+  raises them together with this version.
 - Specification, 0002: events dated more than 24 hours ahead, where what carries the events keeps them apart. They count; no
   clock follows them; no period is closed until their time has come.
 
